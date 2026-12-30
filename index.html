@@ -1,0 +1,616 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prototipo del cuadre de caja</title>
+<meta name="claude:search" content="Prototipo navegable del cuadre de caja de Casa Market, con datos inventados. Se entra a una tienda, se abre una caja, se compara lo que dice el sistema con lo recibido por cada medio de pago y se resuelve cada diferencia con una causa, un responsable y un motivo. También se conoce como arqueo o conciliación de caja.">
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light}
+*{min-width:0}
+
+body{margin:0}
+button,input,select{font-family:inherit}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #ff5900;outline-offset:2px}
+.t{border-collapse:separate;border-spacing:0;width:100%;font-size:14px}
+.t th{text-align:left;font-weight:500;color:#4f5f6b;font-size:13px;padding:10px 16px;background:#eff8f7;border-bottom:1px solid #d5e6e4}
+.t td{padding:14px 16px;border-bottom:1px solid #e6ecf0;vertical-align:middle}
+.t tbody tr:last-child td{border-bottom:0}
+.t .n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.t tfoot th,.t tfoot td{border-top:1px solid #d5e6e4;border-bottom:0;background:#fafcfc}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+
+body{background:#ffffff;overflow-x:clip}
+body:has([role=dialog]){overflow:hidden}
+h1:focus,[role=dialog]:focus{outline:none}
+.aviso{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 24px;padding:10px 32px;background:#1c6b66;color:#ffffff;font:14px/1.5 Poppins,sans-serif}
+.aviso p{margin:0;flex:1 1 280px}
+.aviso button{min-height:44px;padding:0 16px;border:1px solid #ffffff;border-radius:8px;background:transparent;color:#ffffff;font-size:14px;font-weight:500;cursor:pointer}
+/* En el celular cada fila de una tabla pasa a ser una tarjeta con sus nombres de columna. */
+@media(max-width:760px){
+.aviso{padding:10px 16px}
+header{padding:12px 16px!important}
+main{padding:20px 16px 40px!important}
+input,select{font-size:16px!important}
+label:has(>select){max-width:none!important}
+.t{min-width:0!important}
+.t,.t tbody{display:block}
+.t thead{display:none}
+.t tr{display:block;padding:12px 16px;border-bottom:1px solid #d5e6e4}
+.t tbody tr:last-child{border-bottom:0}
+.t td,.t .n{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:0 16px;padding:5px 0;border:0;text-align:right;white-space:normal}
+.t td>*{grid-column:2;justify-self:end}
+.t td::before{content:attr(data-l);grid-column:1;grid-row:1/span 3;max-width:150px;color:#4f5f6b;font-size:13px;text-align:left;white-space:normal}
+.t td[data-l=""]{display:flex;text-align:left}
+nav [aria-current],nav li:nth-last-child(2) span{display:none}
+.t td[data-l=""]::before{display:none}
+.t td.vacia{display:none}
+[role=dialog]{padding:20px 16px!important}
+div:has(>[role=dialog]){padding:12px 8px!important}
+}
+</style>
+</head>
+<body>
+<div class="aviso"><p><strong>Prototipo con datos inventados.</strong> Para probar: entra a Tienda Centro, abre la Caja 1 de las 08:03 y resuelve «Falta efectivo al cerrar».</p><button type="button" id="reiniciar">Empezar de nuevo</button></div>
+<div id="app"></div>
+<script type="text/x-plantilla" id="plantilla"><div style="position: relative; min-height: 100%; background: #ffffff; color: #141f29; font-family: Poppins, sans-serif; font-size: 14px; line-height: 1.5"><header style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; padding: 14px 32px; border-bottom: 1px solid #e6ecf0">
+<img src="data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMTE1IiBoZWlnaHQ9IjIyIiB2aWV3Qm94PSIwIDAgMTE1IDIyIiBmaWxsPSJub25lIiB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciPgo8cGF0aCBkPSJNNC4yMDg5MyA3LjUxMjZDNC41MjY3OCA3LjExNzc1IDQuOTA0MDIgNi44MTM3NSA1LjMzNzE0IDYuNjAwNkM1Ljc2Njc2IDYuMzkwOTQgNi4yMzQ4MSA2LjI4MjYyIDYuNzM0MjkgNi4yODI2MkM2Ljk4OTI3IDYuMjgyNjIgNy4yMTI4MiA2LjMwMzU5IDcuMzk0NDUgNi4zNDU1MkM3LjU3OTU3IDYuMzg3NDUgNy43NDAyNCA2LjQzOTg2IDcuODcyOTcgNi41MDI3NkM4LjAwNTcgNi41NjIxNiA4LjExNzQ3IDYuNjMyMDUgOC4yMDgyOSA2LjcwMTkzTDguNDg0MjMgNi45MTg1N0M4LjU3MTU1IDYuOTg4NDYgOC42NjIzNyA3LjA1MTM2IDguNzQ5NjkgNy4xMDAyOEM4Ljg1NDQ4IDcuMTU5NjggOC45Njk3NCA3LjE5MTEzIDkuMDk4OTggNy4xOTExM0M5LjI4MDYxIDcuMTkxMTMgOS40MzQzIDcuMTQ5MiA5LjU1MzA1IDcuMDY4ODNDOS42NTQzNSA2Ljk5ODk0IDkuNzQ4NjYgNi45MTUwOCA5LjgyNTUgNi44Mjc3M0wxMC44ODczIDUuNjAxMjRMMTAuODE0IDUuNDk2NDFDMTAuNjI1NCA1LjIyMzg2IDEwLjM5ODMgNC45NzIyNyAxMC4xNDY4IDQuNzQ4NjRDOS44OTE4NiA0LjUyNTAxIDkuNTk4NDYgNC4zMjU4NCA5LjI3NzExIDQuMTY1MUM4Ljk1NTc3IDQuMDA0MzYgOC41OTI1MSAzLjg3NTA4IDguMTk0MzIgMy43ODQyM0M3Ljc5OTYyIDMuNjkzMzcgNy4zNTYwMyAzLjY0Nzk1IDYuODc3NSAzLjY0Nzk1QzYuMjQxNzkgMy42NDc5NSA1LjYyMzU1IDMuNzMxODEgNS4wNDM3MyAzLjg5OTU0QzQuNDYzOTEgNC4wNjM3NyAzLjkwODU0IDQuMzA0ODcgMy40MDIwNyA0LjYxNTg2QzIuODk1NjEgNC45MjY4NSAyLjQyNzU2IDUuMzA3NzIgMi4wMTE5IDUuNzQ4QzEuNTk2MjUgNi4xOTE3NyAxLjIzMjk5IDYuNjk0OTQgMC45MzYwOTQgNy4yNDcwNEMwLjYzOTE5OSA3Ljc5OTEzIDAuNDA1MTc1IDguNDEwNjIgMC4yNDQ1MDIgOS4wNjA1NkMwLjA4MDMzNjQgOS43MTA0OSAwIDEwLjQwNTggMCAxMS4xMzI2QzAgMTEuOTE4OSAwLjExMTc3MiAxMi42NTk2IDAuMzI4MzMyIDEzLjMzNzVDMC41NDgzODQgMTQuMDIyNCAwLjg3NjcxNSAxNC42MTk5IDEuMzA2MzQgMTUuMTE5NkMxLjczNTk3IDE1LjYyMjggMi4yNzM4NyAxNi4wMjExIDIuODk5MSAxNi4zMDc2QzMuNTI0MzMgMTYuNTk0MiA0LjI1NDM0IDE2LjczNzQgNS4wNjEyIDE2LjczNzRDNi4wMjg3MyAxNi43Mzc0IDYuOTA1NDQgMTYuNTYyNyA3LjY2Njg5IDE2LjIyMDNDOC40MzE4NCAxNS44Nzc4IDkuMTAyNDcgMTUuMzY3NyA5LjY1Nzg0IDE0LjcwNzNMOS43NDUxNiAxNC42MDI0TDguNjg2ODIgMTMuMzMwNUM4LjY0MTQxIDEzLjI3MTEgOC41Nzg1NCAxMy4yMTUyIDguNDk0NzEgMTMuMTczM0M4LjMyMzU2IDEzLjA4NTkgOC4wNTQ2IDEzLjA3OSA3Ljg0ODUyIDEzLjIwNDdDNy43NjEyIDEzLjI1NzIgNy42NzAzOSAxMy4zMjM1IDcuNTcyNTkgMTMuNDAwNEM3LjQ4MTc3IDEzLjQ3MzggNy4zODA0OCAxMy41NTQyIDcuMjY4NyAxMy42NDE1QzcuMTYzOTIgMTMuNzIxOSA3LjAzNDY4IDEzLjc5ODggNi44ODA5OSAxMy44NjUyQzYuNzI3MyAxMy45MzUgNi41Mzg2OSAxMy45OTQ0IDYuMzE4NjQgMTQuMDM5OUM2LjA5ODU5IDE0LjA4NTMgNS44MzY2MiAxNC4xMDk4IDUuNTMyNzQgMTQuMTA5OEM1LjIwMDkxIDE0LjEwOTggNC44ODY1NSAxNC4wMzk5IDQuNjAzNjMgMTMuOTAwMUM0LjMyMDcgMTMuNzYwMyA0LjA2OTIyIDEzLjU1NDIgMy44NjMxNCAxMy4yODg2QzMuNjUzNTYgMTMuMDE2MSAzLjQ4NTkgMTIuNjgwNiAzLjM2MzY1IDEyLjI4MjNDMy4yNDE0IDExLjg4MzkgMy4xNzg1MyAxMS40MjI3IDMuMTc4NTMgMTAuOTA5QzMuMTc4NTMgMTAuMTk5NyAzLjI2OTM0IDkuNTQ2MjYgMy40NTQ0NyA4Ljk3NjY5QzMuNjM2MSA4LjM5NjY0IDMuODkxMDggNy45MDc0NSA0LjIwODkzIDcuNTEyNloiIGZpbGw9IiMxRkI4QjkiLz4KPHBhdGggZD0iTTE4LjY5MzkgNy42NDIxNUMxOC4yNjQzIDcuNDkxOSAxNy44MjA3IDcuMzgzNTggMTcuMzc3MSA3LjMyNDE3QzE2LjkzNyA3LjI2NDc3IDE2LjQ5NjkgNy4yMzY4MiAxNi4wNzA3IDcuMjM2ODJDMTUuMTgzNSA3LjIzNjgyIDE0LjM1NTcgNy40MDQ1NCAxMy42MTUyIDcuNzI5NTFDMTIuODc0NyA4LjA1Nzk3IDEyLjIyNTEgOC41MDUyMyAxMS42ODM3IDkuMDYwODJDMTEuMTQyMyA5LjYxNjQxIDEwLjcxNjEgMTAuMjczMyAxMC40MTU3IDExLjAxMDZDMTAuMTE1NCAxMS43NTE0IDkuOTYxNjcgMTIuNTQxMSA5Ljk2MTY3IDEzLjM2NTdDOS45NjE2NyAxMy45MjgzIDEwLjAzNSAxNC40MjggMTAuMTc0NyAxNC44NDczQzEwLjMxNzkgMTUuMjcwMSAxMC41MTM1IDE1LjYyMyAxMC43NTQ2IDE1Ljg5NTZDMTAuOTk5MSAxNi4xNzE2IDExLjI4MiAxNi4zODQ4IDExLjU5OTggMTYuNTIxMUMxMS45MTc3IDE2LjY1NzMgMTIuMjQ5NSAxNi43MjcyIDEyLjU5MTggMTYuNzI3MkMxMy4xNTc3IDE2LjcyNzIgMTMuNjg1MSAxNi41NzM1IDE0LjE2MDEgMTYuMjY5NUMxNC41MDI0IDE2LjA0OTMgMTQuODIzOCAxNS43NjI4IDE1LjExNzIgMTUuNDIwNFYxNS41ODQ2QzE1LjExNzIgMTUuNzE3NCAxNS4xMzExIDE1Ljg0MzIgMTUuMTU5MSAxNS45NTg1QzE1LjE5MDUgMTYuMDg3OCAxNS4yNDk5IDE2LjE5OTYgMTUuMzMzNyAxNi4yOTM5QzE1LjQxNzYgMTYuMzg4MyAxNS41MjkzIDE2LjQ2MTcgMTUuNjYyMSAxNi41MTQxQzE1Ljc5MTMgMTYuNTYzIDE1Ljk1MiAxNi41OTA5IDE2LjEzNzEgMTYuNTkwOUgxNy43MDU0TDE4LjgxOTYgNy42ODQwOEwxOC42OTM5IDcuNjQyMTVaTTE1LjM3OTEgMTEuNjUwMUMxNS4yODQ4IDEyLjAyMzkgMTUuMTY5NiAxMi4zODA0IDE1LjAzMzMgMTIuNzA4OEMxNC45MDA2IDEzLjAzMzggMTQuNzUzOSAxMy4zMjM4IDE0LjU5NjcgMTMuNTY0OUMxNC40NDMgMTMuNzk5IDE0LjI4MjQgMTMuOTg3NyAxNC4xMTQ3IDE0LjEyMDVDMTMuODYzMiAxNC4zMTk3IDEzLjU5NzggMTQuMzUxMSAxMy4zODQ3IDE0LjIzNThDMTMuMzA0NCAxNC4xOTM5IDEzLjIzNDUgMTQuMTIwNSAxMy4xNzE2IDE0LjAyMjdDMTMuMTA1MyAxMy45MTc4IDEzLjA0OTQgMTMuNzcxMSAxMy4wMDc1IDEzLjU4OTRDMTIuOTY1NiAxMy40MDA3IDEyLjk0NDYgMTMuMTcwMSAxMi45NDQ2IDEyLjg5NzVDMTIuOTQ0NiAxMi40MTE4IDEzLjAxMSAxMS45NTQxIDEzLjE0NzIgMTEuNTI3OEMxMy4yNzk5IDExLjEwNSAxMy40NzIgMTAuNzMxMSAxMy43MTY1IDEwLjQxMzFDMTMuOTU3NSAxMC4wOTg2IDE0LjI1MDkgOS44NDcwMyAxNC41ODYzIDkuNjY1MzJDMTQuOTExMSA5LjQ5MDYxIDE1LjI3NDQgOS4zOTYyNyAxNS42NjkxIDkuMzkyNzdMMTUuMzc5MSAxMS42NTAxWiIgZmlsbD0iIzFGQjhCOSIvPgo8cGF0aCBkPSJNMjQuOTM1OCAxMS43ODI4QzI0Ljc3MTYgMTEuNjA4MSAyNC41ODMgMTEuNDU0MyAyNC4zNjk5IDExLjMzMkMyNC4xNzA4IDExLjIxNjcgMjMuOTYxMyAxMS4xMTE5IDIzLjc0ODIgMTEuMDE3NUMyMy41Mzg2IDEwLjkyNjcgMjMuMzM2IDEwLjg0NjMgMjMuMTM2OSAxMC43NzI5QzIyLjk0ODMgMTAuNzAzIDIyLjc4MDcgMTAuNjI5NyAyMi42MzQgMTAuNTQ5M0MyMi40OTc3IDEwLjQ3MjQgMjIuMzg2IDEwLjM4ODYgMjIuMzA1NiAxMC4yOTQyQzIyLjIzOTMgMTAuMjE3MyAyMi4yMDQzIDEwLjEyMyAyMi4yMDQzIDEwLjAwNzdDMjIuMjA0MyA5LjgxNTUgMjIuMjcwNyA5LjY2MTc1IDIyLjQwMzQgOS41NDI5NUMyMi41Mzk3IDkuNDIwNjUgMjIuNzg3NyA5LjM1Nzc1IDIzLjEzNjkgOS4zNTc3NUMyMy4zMjkxIDkuMzU3NzUgMjMuNTAzNyA5LjM4MjIxIDIzLjY0NjkgOS40Mjc2NEMyMy44MDA2IDkuNDc2NTYgMjMuOTM2OCA5LjUzMjQ3IDI0LjA1OTEgOS41OTE4N0MyNC4xODgzIDkuNjU4MjYgMjQuMzEwNiA5LjcxNzY2IDI0LjQyNTggOS43NzAwOEMyNC43MDE4IDkuODk1ODcgMjUuMDEyNiA5Ljg4ODg4IDI1LjE5NzggOS43NjY1OEMyNS4yODE2IDkuNzEwNjcgMjUuMzY1NCA5LjYyNjgxIDI1LjQ1OTcgOS41MDgwMUwyNi4yMzE2IDguNDQ1NzVMMjYuMTMwNCA4LjM0NzkxQzI1LjgxMjUgOC4wMzY5MiAyNS40MTA4IDcuNzcxMzYgMjQuOTI4OCA3LjU2MTcxQzI0LjQ0MzMgNy4zNDg1NiAyMy44ODc5IDcuMjQwMjMgMjMuMjczMiA3LjI0MDIzQzIyLjY2MTkgNy4yNDAyMyAyMi4xMTM1IDcuMzM4MDcgMjEuNjUyNSA3LjUyNjc2QzIxLjE4NzkgNy43MTU0NSAyMC43OTMyIDcuOTc0MDMgMjAuNDgyNCA4LjI4ODUxQzIwLjE2OCA4LjYwMjk5IDE5LjkyNyA4Ljk2OTg5IDE5Ljc2OTggOS4zNzg3MkMxOS42MTI2IDkuNzg0MDUgMTkuNTMyMyAxMC4yMDY5IDE5LjUzMjMgMTAuNjM2N0MxOS41MzIzIDEwLjk4NjEgMTkuNTg0NyAxMS4yOTM2IDE5LjY4NiAxMS41NDUyQzE5Ljc4NzMgMTEuNzk2NyAxOS45MjM1IDEyLjAxMzQgMjAuMDkxMSAxMi4xODgxQzIwLjI1NTMgMTIuMzU5MyAyMC40NDM5IDEyLjUwMjYgMjAuNjUzNSAxMi42MTc5QzIwLjg1MjYgMTIuNzI2MiAyMS4wNTg3IDEyLjgyNDEgMjEuMjcxNyAxMi45MDQ0QzIxLjQ4MTMgMTIuOTg0OCAyMS42ODA0IDEzLjA1ODIgMjEuODc5NSAxMy4xMjQ2QzIyLjA2NDYgMTMuMTg3NSAyMi4yMzIzIDEzLjI1NzMgMjIuMzc1NSAxMy4zMzc3QzIyLjUxMTcgMTMuNDExMSAyMi42MiAxMy40OTUgMjIuNzAwMyAxMy41OTI4QzIyLjc3MDIgMTMuNjc2NyAyMi44MDUxIDEzLjc4NSAyMi44MDUxIDEzLjkyNDdDMjIuODA1MSAxNC4xMDY0IDIyLjczMTggMTQuMjYzNyAyMi41ODUxIDE0LjRDMjIuNDM0OSAxNC41Mzk3IDIyLjE5MDQgMTQuNjA5NiAyMS44NTg1IDE0LjYwOTZDMjEuNjE0IDE0LjYwOTYgMjEuNDE1IDE0LjU3ODIgMjEuMjcxNyAxNC41MTg4QzIxLjExODEgMTQuNDU1OSAyMC45ODE4IDE0LjM4NiAyMC44NzAxIDE0LjMxMjZMMjAuNTM0NyAxNC4wODlDMjAuMjY5MyAxMy45MTA4IDE5Ljg1MzYgMTMuOTIxMyAxOS41OTg2IDE0LjA4MkMxOS40NzI5IDE0LjE1ODkgMTkuMzY0NiAxNC4yNjcyIDE5LjI3MDMgMTQuNEwxOC41NTA4IDE1LjQ3OTdMMTguNjI3NiAxNS41NzRDMTguNzYzOCAxNS43NDE4IDE4LjkzODUgMTUuODk5IDE5LjE1MTYgMTYuMDM4OEMxOS4zNjExIDE2LjE3ODUgMTkuNTk1MiAxNi4zMDA4IDE5Ljg0NjYgMTYuNDAyMkMyMC4wOTgxIDE2LjUwMzUgMjAuMzY3MSAxNi41ODM5IDIwLjY1IDE2LjY0MzNDMjAuOTMyOSAxNi43MDI3IDIxLjIyNjMgMTYuNzMwNiAyMS41MTI4IDE2LjczMDZDMjIuMTE3IDE2LjczMDYgMjIuNjcyNCAxNi42Mzk4IDIzLjE1NzkgMTYuNDU4MUMyMy42NDY5IDE2LjI3NjQgMjQuMDY5NSAxNi4wMzE4IDI0LjQxNTMgMTUuNzI0M0MyNC43NjExIDE1LjQxNjggMjUuMDMzNiAxNS4wNDY0IDI1LjIxODcgMTQuNjMwNkMyNS40MDM4IDE0LjIxNDggMjUuNDk4MSAxMy43Njc1IDI1LjQ5ODEgMTMuMjk5M0MyNS40OTgxIDEyLjk2MzggMjUuNDQ1NyAxMi42NzAzIDI1LjM0NDUgMTIuNDIyMkMyNS4yMzk3IDEyLjE3NzYgMjUuMTAzNCAxMS45NjEgMjQuOTM1OCAxMS43ODI4WiIgZmlsbD0iIzFGQjhCOSIvPgo8cGF0aCBkPSJNMzMuNDk2OSA3LjMyNzU5QzMzLjA1NjggNy4yNjgxOSAzMi42MTY3IDcuMjQwMjMgMzIuMTkwNiA3LjI0MDIzQzMxLjMwMzQgNy4yNDAyMyAzMC40NzU2IDcuNDA3OTYgMjkuNzM1MSA3LjczMjkyQzI4Ljk5NDYgOC4wNjEzOCAyOC4zNDQ5IDguNTA4NjUgMjcuODAzNSA5LjA2NDIzQzI3LjI2MjEgOS42MTk4MiAyNi44MzYgMTAuMjc2NyAyNi41MzU2IDExLjAxNEMyNi4yMzUyIDExLjc1NDggMjYuMDgxNSAxMi41NDQ1IDI2LjA4MTUgMTMuMzY5MkMyNi4wODE1IDEzLjkzMTcgMjYuMTU0OSAxNC40MzE0IDI2LjI5NDYgMTQuODUwN0MyNi40Mzc4IDE1LjI3MzUgMjYuNjMzNCAxNS42MjY1IDI2Ljg3NDQgMTUuODk5QzI3LjExODkgMTYuMTc1IDI3LjQwMTkgMTYuMzg4MiAyNy43MTk3IDE2LjUyNDVDMjguMDM3NiAxNi42NjA4IDI4LjM2OTQgMTYuNzMwNiAyOC43MTE3IDE2LjczMDZDMjkuMjc3NSAxNi43MzA2IDI5LjgwNSAxNi41NzY5IDMwLjI4IDE2LjI3MjlDMzAuNjIyMyAxNi4wNTI3IDMwLjk0MzYgMTUuNzY2MiAzMS4yMzcgMTUuNDIzOFYxNS41ODhDMzEuMjM3IDE1LjcyMDggMzEuMjUxIDE1Ljg0NjYgMzEuMjc5IDE1Ljk2MTlDMzEuMzEwNCAxNi4wOTEyIDMxLjM2OTggMTYuMjAzIDMxLjQ1MzYgMTYuMjk3M0MzMS41Mzc0IDE2LjM5MTcgMzEuNjQ5MiAxNi40NjUxIDMxLjc4MTkgMTYuNTE3NUMzMS45MTEyIDE2LjU2NjQgMzIuMDcxOCAxNi41OTQ0IDMyLjI1NyAxNi41OTQ0SDMzLjgyNTNMMzQuOTM5NSA3LjY4NzVMMzQuODEzOCA3LjY0MjA3QzM0LjM4NDEgNy40OTE4MiAzMy45NDA1IDcuMzgzNSAzMy40OTY5IDcuMzI3NTlaTTMxLjQ5OSAxMS42NUMzMS40MDQ3IDEyLjAyMzkgMzEuMjg5NCAxMi4zODAzIDMxLjE1MzIgMTIuNzA4N0MzMS4wMjA1IDEzLjAzMzcgMzAuODczOCAxMy4zMjM3IDMwLjcxNjYgMTMuNTY0OEMzMC41NjI5IDEzLjc5OSAzMC40MDIyIDEzLjk4NzYgMzAuMjM0NiAxNC4xMjA0QzI5Ljk4MzEgMTQuMzE5NiAyOS43MTc2IDE0LjM1MSAyOS41MDQ2IDE0LjIzNTdDMjkuNDI0MiAxNC4xOTM4IDI5LjM1NDQgMTQuMTIwNCAyOS4yOTE1IDE0LjAyMjZDMjkuMjI1MSAxMy45MTc4IDI5LjE2OTMgMTMuNzcxIDI5LjEyNzMgMTMuNTg5M0MyOS4wODU0IDEzLjQwMDYgMjkuMDY0NSAxMy4xNyAyOS4wNjQ1IDEyLjg5NzRDMjkuMDY0NSAxMi40MTE3IDI5LjEzMDggMTEuOTU0IDI5LjI2NzEgMTEuNTI3N0MyOS4zOTk4IDExLjEwNDkgMjkuNTkxOSAxMC43MzEgMjkuODM2NCAxMC40MTNDMzAuMDc3NCAxMC4wOTg1IDMwLjM3MDggOS44NDY5NSAzMC43MDYxIDkuNjY1MjVDMzEuMDMxIDkuNDkwNTMgMzEuMzk0MiA5LjM5NjE5IDMxLjc4ODkgOS4zOTI3TDMxLjQ5OSAxMS42NVoiIGZpbGw9IiMxRkI4QjkiLz4KPHBhdGggZD0iTTczLjk3OTUgMy43NzczNEM3My44NTAzIDMuNzc3MzQgNzMuNzQyIDMuNzg0MzMgNzMuNjQ3NyAzLjc5NDgyQzczLjU0OTkgMy44MDg3OSA3My40NTU2IDMuODMzMjUgNzMuMzc1MiAzLjg2NDdDNzMuMjkxNCAzLjg5OTY0IDczLjIwNzYgMy45NTIwNiA3My4xMjcyIDQuMDE4NDVDNzMuMDUzOSA0LjA3Nzg1IDcyLjk3MzYgNC4xNTgyMiA3Mi44ODI3IDQuMjU2MDZMNjkuMDQ0IDEwLjg1MzJDNjguOTI4OCAxMS4wMzE0IDY4LjgyMDUgMTEuMjIwMSA2OC43MTkyIDExLjQwODhDNjguNjkxMyAxMS40NjEyIDY4LjY2MzMgMTEuNTEzNiA2OC42Mzg5IDExLjU2NkM2OC42Mjg0IDExLjUyNDEgNjguNjE3OSAxMS40ODIyIDY4LjYwMzkgMTEuNDQwMkM2OC41NTE2IDExLjI1MTYgNjguNDkyMiAxMS4wNjY0IDY4LjQyOTMgMTAuODg4Mkw2Ni4yMzkzIDQuMzE4OTVMNjYuMjE4MyA0LjI3NzAyQzY2LjE0ODQgNC4xNzU2OSA2Ni4wODU2IDQuMDk4ODEgNjYuMDI2MiA0LjAzNTkyQzY1Ljk1NjMgMy45NjI1NCA2NS44ODMgMy45MDY2MyA2NS43OTkyIDMuODcxNjlDNjUuNzIyMyAzLjgzNjc0IDY1LjYzNSAzLjgxMjI5IDY1LjUzMzcgMy43OTgzMUM2NS40NDI5IDMuNzg3ODMgNjUuMzM0NiAzLjc4MDg0IDY1LjIwODkgMy43ODA4NEg2Mi45Mzg1TDYxLjM1NjIgMTYuNTk0M0g2NC4xNTc1TDY1LjAzMDcgOS4xMzc1M0M2NS4wMzc3IDkuMDY0MTUgNjUuMDQ0NyA4Ljk4NzI4IDY1LjA1MTcgOC45MTA0MUw2Ni45NzI4IDE0LjU3NDZDNjcuMDUzMSAxNC43OTgyIDY3LjE5MjggMTQuOTY5NCA2Ny4zODQ5IDE1LjA4ODNDNjcuNTcgMTUuMjAwMSA2Ny43OTAxIDE1LjI1OTUgNjguMDM0NiAxNS4yNTk1SDY4LjQxMThDNjguNjU2MyAxNS4yNTk1IDY4Ljg4MzQgMTUuMjAzNiA2OS4wODYgMTUuMDk1MkM2OS4yODg2IDE0Ljk4MzQgNjkuNDYzMiAxNC44MjI3IDY5LjU5OTQgMTQuNjA2TDcyLjg2MTggOS4wMDEyNkM3Mi44NTQ4IDkuMDUwMTggNzIuODQ3OCA5LjA5OTEgNzIuODQwOCA5LjE0ODAyTDcxLjk0NjYgMTYuNTk3OEg3NC43MjdMNzYuMzA5MyAzLjc4NDMzSDczLjk3OTVWMy43NzczNFoiIGZpbGw9IiMxRkI4QjkiLz4KPHBhdGggZD0iTTgzLjU2MDQgNy4zMjc1OUM4My4xMjAzIDcuMjY4MTkgODIuNjgwMiA3LjI0MDIzIDgyLjI1NDEgNy4yNDAyM0M4MS4zNjY5IDcuMjQwMjMgODAuNTM5MSA3LjQwNzk2IDc5Ljc5ODYgNy43MzI5MkM3OS4wNTgxIDguMDYxMzggNzguNDA4NCA4LjUwODY1IDc3Ljg2NyA5LjA2NDIzQzc3LjMyNTYgOS42MTk4MiA3Ni44OTk1IDEwLjI3NjcgNzYuNTk5MSAxMS4wMTRDNzYuMjk4NyAxMS43NTQ4IDc2LjE0NSAxMi41NDQ1IDc2LjE0NSAxMy4zNjkyQzc2LjE0NSAxMy45MzE3IDc2LjIxODQgMTQuNDMxNCA3Ni4zNTgxIDE0Ljg1MDdDNzYuNTAxMyAxNS4yNzM1IDc2LjY5NjkgMTUuNjI2NSA3Ni45Mzc5IDE1Ljg5OUM3Ny4xODI0IDE2LjE3NSA3Ny40NjUzIDE2LjM4ODIgNzcuNzgzMiAxNi41MjQ1Qzc4LjEwMSAxNi42NjA4IDc4LjQzMjkgMTYuNzMwNiA3OC43NzUyIDE2LjczMDZDNzkuMzQxIDE2LjczMDYgNzkuODY4NCAxNi41NzY5IDgwLjM0IDE2LjI3MjlDODAuNjgyMyAxNi4wNTI3IDgxLjAwMzYgMTUuNzY2MiA4MS4yOTcgMTUuNDIzOFYxNS41ODhDODEuMjk3IDE1LjcyMDggODEuMzExIDE1Ljg0NjYgODEuMzM4OSAxNS45NjE5QzgxLjM3MDQgMTYuMDkxMiA4MS40Mjk4IDE2LjIwMyA4MS41MTM2IDE2LjI5NzNDODEuNTk3NCAxNi4zOTE3IDgxLjcwNTcgMTYuNDY1MSA4MS44NDE5IDE2LjUxNzVDODEuOTcxMiAxNi41NjY0IDgyLjEzMTggMTYuNTk0NCA4Mi4zMTcgMTYuNTk0NEg4My44ODUzTDg0Ljk5OTUgNy42ODc1TDg0Ljg3MzggNy42NDIwN0M4NC40NDc2IDcuNDkxODIgODQuMDA0IDcuMzg2OTkgODMuNTYwNCA3LjMyNzU5Wk04MS41NjI1IDExLjY1QzgxLjQ2ODIgMTIuMDIzOSA4MS4zNTI5IDEyLjM4MDMgODEuMjIwMiAxMi43MDg3QzgxLjA4NzUgMTMuMDMzNyA4MC45NDA4IDEzLjMyMzcgODAuNzgzNiAxMy41NjQ4QzgwLjYyOTkgMTMuNzk5IDgwLjQ2OTIgMTMuOTg3NiA4MC4zMDE2IDE0LjEyMDRDODAuMDUwMSAxNC4zMTk2IDc5Ljc4NDYgMTQuMzUxIDc5LjU3MTUgMTQuMjM1N0M3OS40OTEyIDE0LjE5MzggNzkuNDIxNCAxNC4xMjM5IDc5LjM1ODUgMTQuMDIyNkM3OS4yOTIxIDEzLjkxNzggNzkuMjM2MiAxMy43NzEgNzkuMTk0MyAxMy41ODkzQzc5LjE1MjQgMTMuNDA0MSA3OS4xMzE0IDEzLjE3IDc5LjEzMTQgMTIuODk3NEM3OS4xMzE0IDEyLjQxNTIgNzkuMTk3OCAxMS45NTQgNzkuMzM0IDExLjUyNzdDNzkuNDY2OCAxMS4xMDQ5IDc5LjY1ODkgMTAuNzMxIDc5LjkwMzQgMTAuNDEzQzgwLjE0NDQgMTAuMDk4NSA4MC40Mzc4IDkuODQ2OTUgODAuNzczMSA5LjY2NTI1QzgxLjA5NzkgOS40OTA1MyA4MS40NjEyIDkuMzk2MTkgODEuODU1OSA5LjM5MjdMODEuNTYyNSAxMS42NVoiIGZpbGw9IiMxRkI4QjkiLz4KPHBhdGggZD0iTTkxLjk5MjEgNy41NTgzOUw5MS44NzMzIDcuNTA1OTdDOTEuNTcyOSA3LjM2OTcgOTEuMjY5IDcuMzEwMjkgOTAuOTc1NiA3LjMzMTI2QzkwLjY4MjIgNy4zNTIyMiA5MC4zODg4IDcuNDQ2NTcgOTAuMTA5NCA3LjYxMDhDODkuODM3IDcuNzcxNTQgODkuNTY4IDcuOTk1MTcgODkuMzEzIDguMjgxN0M4OS4xNzMzIDguNDM4OTQgODkuMDM3MSA4LjYxMDE2IDg4LjkwNzggOC44MDIzNFY4LjM2NTU2Qzg4LjkwNzggOC4wMjMxMiA4OC44MSA3Ljc2ODA0IDg4LjYxNzkgNy42MDczQzg4LjQzMjggNy40NTM1NiA4OC4xODEzIDcuMzc2NjkgODcuODcwNSA3LjM3NjY5SDg2LjM1NDVMODUuMjM2OCAxNi41OTFIODguMTc0M0w4OC42NjY4IDEyLjQ3ODNDODguNzk5NiAxMS45MjI3IDg4Ljk2MDIgMTEuNDYxNSA4OS4xNDU0IDExLjExMkM4OS4zMjM1IDEwLjc2OTYgODkuNTI2MSAxMC41MTEgODkuNzQyNiAxMC4zNDMzQzg5Ljk1MjIgMTAuMTc5MSA5MC4xNzkzIDEwLjA5NTIgOTAuNDI3MyAxMC4wODQ3QzkwLjY4NTcgMTAuMDc0MyA5MC45Njg2IDEwLjEzMzcgOTEuMjY5IDEwLjI1OTRMOTEuNDU3NyAxMC4zMzk4TDkxLjk5MjEgNy41NTgzOVoiIGZpbGw9IiMxRkI4QjkiLz4KPHBhdGggZD0iTTk3Ljk2NSAxMS42NTAxQzk3LjkxMjYgMTEuNTY5OCA5Ny44NTMyIDExLjQ5MjkgOTcuNzg2OCAxMS40MjNDOTguMDI3OCAxMS4yNTg4IDk4LjI1MTQgMTEuMDUyNiA5OC40NTA1IDEwLjgwNDVMMTAxLjE0NCA3LjM3NjY2SDk4LjQyMjVDOTguMjA2IDcuMzc2NjYgOTguMDIwOSA3LjQxODU5IDk3Ljg2NzIgNy41MDU5NEM5Ny43MjA1IDcuNTg2MzEgOTcuNTgwOCA3LjcwODYxIDk3LjQ1MTUgNy44NzI4NEw5NS42MjQ3IDEwLjM2NDJDOTUuNTQwOSAxMC40NjIxIDk1LjQ2NDEgMTAuNTMyIDk1LjM5NDIgMTAuNTcwNEM5NS4zMzEzIDEwLjYwNTQgOTUuMjQwNSAxMC42MjI4IDk1LjEyNTMgMTAuNjIyOEw5Ni4wMDkgMy40MzE2NEg5My4wNTRMOTEuNDM2OCAxNi41OTFIOTQuMzkxN0w5NC44NzAzIDEyLjY1NjVIOTQuOTk5NUM5NS4xNzQyIDEyLjY1NjUgOTUuMjQwNSAxMi42ODQ0IDk1LjI2MTUgMTIuNjk4NEM5NS4yNzg5IDEyLjcwODkgOTUuMzMxMyAxMi43NTA4IDk1LjM5NDIgMTIuODk3Nkw5Ni42MzA3IDE2LjA0NTlDOTYuNzE0NSAxNi4yNDg2IDk2LjgzNjggMTYuMzkxOCA5Ni45OTA1IDE2LjQ3NTdDOTcuMTM3MiAxNi41NTI2IDk3LjMxODggMTYuNTk0NSA5Ny41MzU0IDE2LjU5NDVIMTAwLjA5Nkw5OC4yMTY1IDEyLjExMTRDOTguMTM5NiAxMS45NDAyIDk4LjA1MjMgMTEuNzg2NCA5Ny45NjUgMTEuNjUwMVoiIGZpbGw9IiMxRkI4QjkiLz4KPHBhdGggZD0iTTEwNy4xMDYgMTEuODcwMkMxMDcuNTI1IDExLjU5MDcgMTA3LjgyNSAxMS4yNjkyIDEwOCAxMC45MDkzQzEwOC4xNzEgMTAuNTUyOSAxMDguMjU1IDEwLjE1OCAxMDguMjU1IDkuNzI4MjVDMTA4LjI1NSA5LjQzMTI0IDEwOC4xODIgOS4xMzA3NCAxMDguMDQyIDguODMzNzJDMTA3LjkwMiA4LjU0MDIxIDEwNy42OTYgOC4yNzQ2NCAxMDcuNDI3IDguMDQwNTNDMTA3LjE2MiA3LjgwOTkgMTA2LjgzMyA3LjYxNzcyIDEwNi40NDYgNy40NzQ0NkMxMDYuMDYxIDcuMzMxMTkgMTA1LjYxNCA3LjI1NzgxIDEwNS4xMjUgNy4yNTc4MUMxMDQuNjMzIDcuMjU3ODEgMTA0LjE1OCA3LjMyNzcgMTAzLjcxOCA3LjQ2NzQ3QzEwMy4yNzggNy42MDcyNCAxMDIuODY5IDcuODAyOTIgMTAyLjUwMiA4LjA0NzUyQzEwMi4xMzUgOC4yOTU2MSAxMDEuOCA4LjU5MjYyIDEwMS41MDMgOC45Mzg1NUMxMDEuMjEgOS4yODA5OSAxMDAuOTU4IDkuNjYxODYgMTAwLjc1NiAxMC4wNzA3QzEwMC41NTMgMTAuNDc2IDEwMC4zOTYgMTAuOTE2MyAxMDAuMjg4IDExLjM3NzVDMTAwLjE3OSAxMS44Mzg4IDEwMC4xMjQgMTIuMzE3NSAxMDAuMTI0IDEyLjgwMzJDMTAwLjEyNCAxMy4zODY3IDEwMC4yMTQgMTMuOTI0OSAxMDAuMzk2IDE0LjQwMzZDMTAwLjU3OCAxNC44ODU4IDEwMC44MzYgMTUuMzAxNiAxMDEuMTY4IDE1LjY0NzVDMTAxLjUgMTUuOTkgMTAxLjg5OCAxNi4yNTkgMTAyLjM1OSAxNi40NDc3QzEwMi44MTcgMTYuNjM2NCAxMDMuMzI3IDE2LjczMDcgMTAzLjg2OCAxNi43MzA3QzEwNC4yOTggMTYuNzMwNyAxMDQuNzAzIDE2LjY5NTggMTA1LjA2OSAxNi42MjU5QzEwNS40MzYgMTYuNTU2IDEwNS43ODkgMTYuNDQ0MiAxMDYuMTE3IDE2LjI5NEMxMDYuNDQyIDE2LjE0MzcgMTA2Ljc2NyAxNS45NTE1IDEwNy4wNzEgMTUuNzE3NEMxMDcuMzc1IDE1LjQ5MDMgMTA3LjY4OSAxNS4yMTQyIDEwOC4wMDcgMTQuOTAzMkwxMDguMTE5IDE0Ljc5NDlMMTA3LjMyOSAxMy44NzU5QzEwNy4yNTYgMTMuNzk1NiAxMDcuMTY5IDEzLjcyNTcgMTA3LjA3MSAxMy42NzMzQzEwNi44MjYgMTMuNTQ0IDEwNi41NDcgMTMuNTc4OSAxMDYuMzM0IDEzLjY1OTNDMTA2LjIxOSAxMy43MDQ3IDEwNi4xMSAxMy43NjA2IDEwNi4wMDYgMTMuODMwNUwxMDUuNzA5IDE0LjAyNjJDMTA1LjYxMSAxNC4wOTI2IDEwNS40OTkgMTQuMTU1NSAxMDUuMzggMTQuMjExNEMxMDUuMjYyIDE0LjI2NzMgMTA1LjEyMiAxNC4zMTYyIDEwNC45NjUgMTQuMzU0NkMxMDQuODA3IDE0LjM5MzEgMTA0LjYxNSAxNC40MTA2IDEwNC4zOTUgMTQuNDEwNkMxMDMuOTQxIDE0LjQxMDYgMTAzLjYxMyAxNC4yOTE4IDEwMy4zODkgMTQuMDQzN0MxMDMuMTgzIDEzLjgxNjUgMTAzLjA2OCAxMy40NjAxIDEwMy4wNCAxMi45NzQ0QzEwMy45OTQgMTIuODczMSAxMDQuODA0IDEyLjczMzMgMTA1LjQ0MyAxMi41NTg2QzEwNi4xNDIgMTIuMzczNCAxMDYuNjk3IDEyLjEzOTMgMTA3LjEwNiAxMS44NzAyWk0xMDUuMTI1IDEwLjQ1NTFDMTA0Ljk1MSAxMC41NTk5IDEwNC42OTYgMTAuNjU3NyAxMDQuMzY3IDEwLjc1MjFDMTA0LjA4OCAxMC44MzI0IDEwMy43MzIgMTAuOTA5MyAxMDMuMzA2IDEwLjk3OTJDMTAzLjQ1NiAxMC41MTEgMTAzLjY2NSAxMC4xMzM2IDEwMy45MzEgOS44NTQwNUMxMDQuMjMxIDkuNTM2MDcgMTA0LjU3IDkuMzc4ODMgMTA0Ljk2OCA5LjM3ODgzQzEwNS4xNjcgOS4zNzg4MyAxMDUuMzEgOS40Mjc3NSAxMDUuMzkxIDkuNTE4NkMxMDUuNDc4IDkuNjE5OTMgMTA1LjUyIDkuNzIxMjYgMTA1LjUyIDkuODI5NTlDMTA1LjUyIDkuOTUxODggMTA1LjQ5NiAxMC4wNjAyIDEwNS40NCAxMC4xNjVDMTA1LjM5NCAxMC4yNjI5IDEwNS4yOSAxMC4zNjA3IDEwNS4xMjUgMTAuNDU1MVoiIGZpbGw9IiMxRkI4QjkiLz4KPHBhdGggZD0iTTExMi4yMzQgMTMuNzQyN0wxMTIuMjcyIDEzLjQzNTJDMTEyLjI5IDEzLjMwMjQgMTEyLjMxMSAxMy4xMjA3IDExMi4zNDIgMTIuODc5NkwxMTIuNzU0IDkuNTM1NThIMTE0Ljc0MkwxMTUgNy4zOTM2SDExMy4wMTNMMTEzLjMzNyA0Ljc5NzM2SDExMS43MTNDMTExLjM1IDQuNzk3MzYgMTExLjA5NSA0Ljk3OTA2IDExMC45NzYgNS4zMjE1TDExMC4yNiA3LjQwMDU5TDEwOC44OTEgNy42ODAxMkwxMDguNzU4IDguODI2MjRDMTA4LjcyIDkuMDQ5ODcgMTA4Ljc2MiA5LjIyODA4IDEwOC44NzcgOS4zNTM4N0MxMDguOTg5IDkuNDc2MTcgMTA5LjEzMiA5LjU0MjU2IDEwOS4zIDkuNTQyNTZIMTA5LjgyNEwxMDkuMzk0IDEyLjk5MTRMMTA5LjMxNCAxMy42ODMzQzEwOS4yOTMgMTMuODYxNSAxMDkuMjc5IDE0LjAwMTIgMTA5LjI3MiAxNC4xMDk2QzEwOS4yNjEgMTQuMjIxNCAxMDkuMjU4IDE0LjMwNTIgMTA5LjI1OCAxNC4zNjgxVjE0LjUxODRDMTA5LjI3MiAxNC44NTczIDEwOS4zMzggMTUuMTY4MyAxMDkuNDU3IDE1LjQzNzRDMTA5LjU3NiAxNS43MDk5IDEwOS43NDcgMTUuOTQ0IDEwOS45NiAxNi4xMzk3QzExMC4xNzMgMTYuMzM1NCAxMTAuNDMxIDE2LjQ4NTcgMTEwLjcyNSAxNi41ODM1QzExMS4wMTUgMTYuNjg0OCAxMTEuMzQzIDE2LjczMzcgMTExLjcwMyAxNi43MzM3QzExMi4xMjkgMTYuNzMzNyAxMTIuNTU5IDE2LjY2NzQgMTEyLjk3OCAxNi41MzQ2QzExMy4zOTcgMTYuNDAxOCAxMTMuNzk4IDE2LjE5OTEgMTE0LjE2NSAxNS45MzM2TDExNC4yNzQgMTUuODUzMkwxMTMuNjMxIDE0LjQ2NkMxMTMuNTgyIDE0LjM2ODEgMTEzLjUzNyAxNC4yOTgyIDExMy40ODQgMTQuMjQ1OEMxMTMuMzcyIDE0LjEzNCAxMTMuMTQ5IDE0LjEwNjEgMTEyLjk4MSAxNC4xODk5QzExMi45MzkgMTQuMjEwOSAxMTIuODk0IDE0LjIzNTQgMTEyLjg0OCAxNC4yNTk4QzExMi44MSAxNC4yODA4IDExMi43NjggMTQuMjk4MiAxMTIuNzE5IDE0LjMxNTdDMTEyLjY5MSAxNC4zMjYyIDExMi42MzUgMTQuMzM2NyAxMTIuNTQ1IDE0LjMzNjdDMTEyLjM5OCAxNC4zMzY3IDExMi4zNDUgMTQuMjgwOCAxMTIuMzE4IDE0LjIzODhDMTEyLjI1OCAxNC4xNTUgMTEyLjIzIDE0LjA1MDIgMTEyLjIzIDEzLjkxNzRWMTMuODcxOUMxMTIuMjIgMTMuODQ3NSAxMTIuMjIzIDEzLjgwNTYgMTEyLjIzNCAxMy43NDI3WiIgZmlsbD0iIzFGQjhCOSIvPgo8cGF0aCBmaWxsLXJ1bGU9ImV2ZW5vZGQiIGNsaXAtcnVsZT0iZXZlbm9kZCIgZD0iTTU4Ljc2MzggMTUuMjgzOUM1OC4yMTg5IDE2LjYwODIgNTcuNDUzOSAxNy43NTc4IDU2LjQ2NTUgMTguNzM2MkM1NS40NzcgMTkuNzE0NiA1NC4yODU5IDIwLjQ3OTkgNTIuODkyMiAyMS4wMzU1QzUxLjQ5ODYgMjEuNTkxIDQ5Ljk1NDcgMjEuODY3MSA0OC4yNTcyIDIxLjg2NzFDNDYuNTU5NiAyMS44NjcxIDQ1LjAxMjMgMjEuNTkxIDQzLjYxNTEgMjEuMDM1NUM0Mi4yMTggMjAuNDc5OSA0MS4wMjM0IDE5LjcxNDYgNDAuMDI3OSAxOC43MzYyQzM5LjAzNTkgMTcuNzU3OCAzOC4yNjQgMTYuNjA4MiAzNy43MjI2IDE1LjI4MzlDMzcuMTc3NyAxMy45NjMxIDM2LjkwNTMgMTIuNTMwNCAzNi45MDUzIDEwLjk5M0MzNi45MDUzIDkuNDU1NDkgMzcuMTc3NyA4LjAyNjM0IDM3LjcyMjYgNi43MDIwMkMzOC4yNjc1IDUuMzc3NjkgMzkuMDM1OSA0LjIzMTU4IDQwLjAyNzkgMy4yNTY2OEM0MS4wMTk5IDIuMjg1MjggNDIuMjE4IDEuNTIwMDMgNDMuNjE1MSAwLjk2NDQ0NUM0NS4wMTIzIDAuNDA4ODU4IDQ2LjU1OTYgMC4xMzI4MTIgNDguMjU3MiAwLjEzMjgxMkM0OS45NTQ3IDAuMTMyODEyIDUxLjQ5ODYgMC40MTIzNTQgNTIuODkyMiAwLjk3MTQzNUM1NC4yODU5IDEuNTMwNTIgNTUuNDc3IDIuMjk1NzYgNTYuNDY1NSAzLjI3MDY2QzU3LjQ1MzkgNC4yNDIwNiA1OC4yMTg5IDUuMzkxNjcgNTguNzYzOCA2LjcxMjVDNTkuMzA4NyA4LjAzNjgyIDU5LjU4MTEgOS40NjI0OCA1OS41ODExIDEwLjk4OTVDNTkuNTc3NiAxMi41MzA0IDU5LjMwNTIgMTMuOTU5NiA1OC43NjM4IDE1LjI4MzlaIiBmaWxsPSIjRkY1QTAwIi8+CjxwYXRoIGQ9Ik01MC4xNDI2IDExLjgzNUM1MC4xNDYxIDEyLjAyMzcgNTAuMjk5OCAxMi4xNzA1IDUwLjQ4NDkgMTIuMTcwNUM1MC41MDU4IDEyLjE3MDUgNTAuNTIzMyAxMi4xNjcgNTAuNTQwOCAxMi4xNjdDNTAuNzAxNCAxMi4xMzkgNTAuODIwMiAxMS45OTkzIDUwLjgyMDIgMTEuODMxNkw1MC43OTkyIDkuNzY5OTRDNTAuNzk1OCA5LjU4MTI1IDUwLjY0NTYgOS40MzEgNTAuNDU2OSA5LjQzNDQ5QzUwLjI2ODMgOS40Mzc5OSA1MC4xMTgxIDkuNTg4MjQgNTAuMTIxNiA5Ljc3NjkzTDUwLjE0MjYgMTEuODM1Wk00Ny45Mzg2IDEwLjIxNzJMNDguMjk0OCAxMi4yMTk0QzQ4LjMyNjMgMTIuNDA0NiA0OC41MDQ0IDEyLjUyNjkgNDguNjg5NSAxMi40OTU1QzQ4Ljg3NDcgMTIuNDY0IDQ4Ljk5NjkgMTIuMjg1OCA0OC45NjU1IDEyLjEwNDFMNDguNjA5MiAxMC4xMDE5QzQ4LjU3NzggOS45MTY3IDQ4LjM5OTYgOS43OTQ0IDQ4LjIxNDUgOS44MjU4NUM0OC4wMjk0IDkuODU3MjkgNDcuOTAzNiAxMC4wMzIgNDcuOTM4NiAxMC4yMTcyWk00NS45ODk1IDEwLjIyNDJDNDUuODExNCAxMC4yODcxIDQ1LjcyMDYgMTAuNDc5MyA0NS43ODM1IDEwLjY1NzVMNDYuNDcxNiAxMi42MDAzQzQ2LjUyNzQgMTIuNzU3NSA0Ni42ODgxIDEyLjg0ODQgNDYuODQ4OCAxMi44MjA0QzQ2Ljg2NjMgMTIuODE2OSA0Ni44ODcyIDEyLjgxMzQgNDYuOTA0NyAxMi44MDY0QzQ3LjA3OTMgMTIuNzQzNiA0Ny4xNzM2IDEyLjU1MTQgNDcuMTEwOCAxMi4zNzMyTDQ2LjQyMjcgMTAuNDMwNEM0Ni4zNTk4IDEwLjI1MjEgNDYuMTY3NyAxMC4xNjEzIDQ1Ljk4OTUgMTAuMjI0MlpNNTMuMDk3NiA2LjIwMjNDNTMuMjgyNyA2LjE3MDg2IDUzLjQ1NzMgNi4yOTMxNSA1My40ODg4IDYuNDc4MzVMNTMuNjA3NSA3LjE0NTc1QzUzLjYzOSA3LjMzMDk1IDUzLjUxNjcgNy41MDU2NiA1My4zMzE2IDcuNTQwNkw0Mi42MTE5IDkuNDQxNDhDNDIuNDI2OCA5LjQ3MjkzIDQyLjI1MjEgOS4zNTA2MyA0Mi4yMjA3IDkuMTY1NDNMNDIuMTAyIDguNDk4MDNDNDIuMDcwNSA4LjMxMjgzIDQyLjE5MjggOC4xMzgxMiA0Mi4zNzc5IDguMTA2NjdMNDMuNTUxNSA3Ljg5NzAyTDQ1LjU0OTQgNC4yMzE1NEM0NS42NDAyIDQuMDY3MzEgNDUuODQ2MyA0LjAwNzkxIDQ2LjAxMDUgNC4wOTUyN0M0Ni4xNzQ3IDQuMTg2MTIgNDYuMjM0IDQuMzkyMjggNDYuMTQ2NyA0LjU1NjUxTDQ0LjQwNzMgNy43NDY3Nkw1MS4wNjgyIDYuNTY1NzFMNDguMzM2OCA0LjE2ODY1QzQ4LjE5NyA0LjA0NjM1IDQ4LjE4MzEgMy44Mjk3IDQ4LjMwNTMgMy42ODk5M0M0OC40Mjc2IDMuNTUwMTYgNDguNjQ0MSAzLjUzNjE5IDQ4Ljc4MzggMy42NTg0OUw1MS45MjA1IDYuNDE1NDVMNTMuMDk3NiA2LjIwMjNaTTQ2LjUzMDkgMTQuMjUzMUw0NS41NjM0IDE0LjQyNDNDNDUuNDEzMiAxNC40NTIyIDQ1LjI2NjUgMTQuMzc1NCA0NS4yMDAxIDE0LjIzOTFMNDMuMTQ5OCAxMC4wMzU1TDUzLjAzODIgOC4yODEzOUw1Mi41NTk3IDEyLjkzNTdDNTIuNTQ1NyAxMy4wODYgNTIuNDMwNCAxMy4yMDgzIDUyLjI4MDIgMTMuMjM2Mkw1MS44NTA2IDEzLjMxMzFDNTIuMzY0MSAxMy43NTM0IDUyLjk0NzQgMTQuMzcxOSA1My4zMjExIDE1LjE1MTFDNTMuODM0NiAxNC41MzYxIDU0LjI2MDcgMTQuMTc2MiA1NC41OTI1IDE0LjA4MTlDNTQuNzQyNyAxNC4wMzk5IDU0LjkwMzQgMTQuMDU3NCA1NS4wMzk2IDE0LjEzNDNDNTUuMTc1OCAxNC4yMTExIDU1LjI3NzEgMTQuMzM2OSA1NS4zMTkgMTQuNDg3MkM1NS4zNjEgMTQuNjM3NCA1NS4zNDM1IDE0Ljc5NDcgNTUuMjY2NyAxNC45MzQ1QzU1LjE4OTggMTUuMDcwNyA1NS4wNjc2IDE1LjE3MjEgNTQuOTEzOSAxNS4yMTRDNTQuNzY3MiAxNS4yNzM0IDU0LjE1NTkgMTUuOTE5OCA1My41Nzk2IDE2Ljc1NUM1My40NzEzIDE2LjkxMjIgNTMuMjg5NyAxNy4wMSA1My4wOTc2IDE3LjAxQzUzLjA1MjIgMTcuMDEgNTMuMDAzMyAxNy4wMDMxIDUyLjk1NzkgMTYuOTkyNkM1Mi43MjM4IDE2LjkzNjcgNTIuNTQ1NyAxNi43Mzc1IDUyLjUxNDMgMTYuNDk2NEM1Mi4zMDEyIDE0Ljg2MTEgNTAuNDg4NCAxMy43NDY0IDUwLjIzNjkgMTMuNTk5Nkw0Ny42OTQxIDE0LjA1MDRDNDcuNzQ2NSAxNC42NzI0IDQ3Ljc0MyAxNS44MTE1IDQ3LjEyODIgMTYuNTI3OEM0Ni43OTY0IDE2LjkxNTcgNDYuMjk2OSAxNy4xMTQ5IDQ1Ljc1OSAxNy4xMjE5QzQ1LjE5NjcgMTcuMTE0OSA0NC4zOTY4IDE3LjAxNyA0My42ODc3IDE2LjI5NzJMNDMuMDUyIDE3LjMzMTVDNDIuOTQzNyAxNy41MDYyIDQyLjc1ODYgMTcuNjExMSA0Mi41NTI1IDE3LjYxMTFDNDIuNDQ0MyAxNy42MTExIDQyLjMzNiAxNy41Nzk2IDQyLjI0NTIgMTcuNTIzN0M0MS45NjkyIDE3LjM1NiA0MS44ODE5IDE2Ljk5MjYgNDIuMDUzMSAxNi43MTY1TDQzLjE0MjggMTQuOTQ0OUM0My4yNTExIDE0Ljc2NjcgNDMuNDUwMiAxNC42NjU0IDQzLjY1NjMgMTQuNjY1NEM0My44NjI0IDE0LjY2ODkgNDQuMDU0NSAxNC43ODQyIDQ0LjE1NTggMTQuOTY1OUM0NC42MzQzIDE1LjgxODUgNDUuMjE3NiAxNS45NDQzIDQ1Ljc3MyAxNS45NTEzSDQ1Ljc3NjVDNDUuOTg5NSAxNS45NTEzIDQ2LjEzMjcgMTUuODk1NCA0Ni4yNDEgMTUuNzY5NkM0Ni41MTM1IDE1LjQzNzYgNDYuNTU1NCAxNC43NTYyIDQ2LjUzMDkgMTQuMjUzMVoiIGZpbGw9IiNGMkYyRjIiLz4KPC9zdmc+Cg==" alt="Casa Market" style="height: 26px; width: auto">
+<span style="margin-left: auto; color: #1c6b66; font-weight: 500">Rosa V., administradora</span>
+</header>
+<main style="max-width: 1200px; margin: 0 auto; padding: 28px 32px 48px; display: flex; flex-direction: column; gap: 24px">
+<sc-if value="{{ deep }}" hint-placeholder-val="{{ false }}"><div style="margin: -12px 0 -16px -8px"><nav aria-label="Ruta"><ol style="list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 0 4px"><sc-for list="{{ path }}" as="c" hint-placeholder-count="1"><li style="display: flex; align-items: center; gap: 4px"><button type="button" onClick="{{ c.go }}" style="min-height: 44px; padding: 0 8px; border: 0; border-radius: 8px; background: transparent; color: #1c6b66; font-size: 14px; font-weight: 500; text-decoration: underline; text-underline-offset: 3px; cursor: pointer">{{ c.label }}</button><span aria-hidden="true" style="color: #4f5f6b">›</span></li></sc-for><li aria-current="page" style="padding: 0 8px; color: #4f5f6b">{{ pathEnd }}</li></ol></nav></div></sc-if><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 16px 32px"><div style="flex: 1 1 320px"><h1 style="margin: 0; font-size: 26px; line-height: 1.25; font-weight: 600">{{ title }}</h1><p style="margin: 4px 0 0; color: #4f5f6b">{{ subtitle }}</p></div><sc-if value="{{ isTiendas }}" hint-placeholder-val="{{ true }}"><button type="button" onClick="{{ seeErrors }}" style="min-height: 44px; padding: 0 16px; border-radius: 8px; font-size: 14px; font-weight: 500; border: 1px solid #1c6b66; background: #ffffff; color: #1c6b66; cursor: pointer">Errores por vendedor</button></sc-if><sc-if value="{{ isTienda }}" hint-placeholder-val="{{ false }}"><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px"><div style="display: flex; flex-direction: column; align-items: flex-end; gap: 4px"><div style="display: flex; align-items: center; gap: 10px"><span style="font-weight: 500">{{ day.count }}</span><span style="display: inline-block; padding: 4px 10px; border-radius: 6px; font-size: 13px; font-weight: 500; white-space: nowrap; background: {{ day.bg }}; color: {{ day.fg }}">{{ day.state }}</span></div><span style="color: #4f5f6b; font-size: 13px">{{ day.why }}</span></div><button type="button" onClick="{{ day.act }}" disabled="{{ day.cant }}" style="min-height: 44px; padding: 0 16px; border-radius: 8px; font-size: 14px; font-weight: 500; border: 1px solid {{ day.btnLine }}; background: {{ day.btnBg }}; color: {{ day.btnFg }}; cursor: {{ day.cursor }}">{{ day.btn }}</button></div></sc-if></div><sc-if value="{{ hasFilters }}" hint-placeholder-val="{{ true }}"><div role="group" aria-label="Filtros" style="display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px"><sc-for list="{{ filters }}" as="q" hint-placeholder-count="5"><label style="display: flex; flex-direction: column; gap: 4px; flex: 1 1 150px; max-width: 220px; color: #4f5f6b; font-size: 13px">{{ q.label }}<select value="{{ q.value }}" onChange="{{ q.change }}" style="min-height: 44px; border: 1px solid #8a9aa5; border-radius: 8px; padding: 0 12px; font-size: 14px; background: #ffffff; color: #141f29; box-sizing: border-box"><sc-for list="{{ q.options }}" as="o" hint-placeholder-count="2"><option value="{{ o.value }}" selected="{{ o.on }}">{{ o.text }}</option></sc-for></select></label></sc-for><sc-if value="{{ hasFilter }}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{ clear }}" style="min-height: 44px; padding: 0 12px; border: 0; border-radius: 8px; background: #eff8f7; color: #1c6b66; font-size: 13px; font-weight: 500; cursor: pointer">Limpiar filtros</button></sc-if></div></sc-if><sc-if value="{{ isTiendas }}" hint-placeholder-val="{{ true }}"><section style="display: flex; flex-direction: column; gap: 12px"><sc-if value="{{ hasTiendas }}" hint-placeholder-val="{{ true }}"><div style="border: 1px solid #d5e6e4; border-radius: 12px; overflow-x: auto"><table class="t" style="min-width: 900px"><thead><tr><th scope="col" style="width: 22%">Tienda</th><th scope="col" class="n" style="width: 14%; text-align: right">Cierres revisados</th><th scope="col" class="n" style="width: 12%; text-align: right">Falta</th><th scope="col" class="n" style="width: 12%; text-align: right">Sobra</th><th scope="col" style="width: 28%">Estado</th><th scope="col" style="width: 12%"><span class="sr">Acción</span></th></tr></thead><tbody><sc-for list="{{ tiendas }}" as="p" hint-placeholder-count="2"><tr><td><div style="font-weight: 500">{{ p.name }}</div><div style="color: #4f5f6b; font-size: 13px">{{ p.day }}</div></td><td class="n">{{ p.count }}</td><td class="n"><span style="font-weight: 600; color: {{ p.lessFg }}">{{ p.less }}</span></td><td class="n"><span style="font-weight: 600; color: {{ p.moreFg }}">{{ p.more }}</span></td><td><div style="display: flex; flex-direction: column; align-items: flex-start; gap: 6px"><span style="display: inline-block; padding: 4px 10px; border-radius: 6px; font-size: 13px; font-weight: 500; white-space: nowrap; background: {{ p.bg }}; color: {{ p.fg }}">{{ p.state }}</span><span style="color: #4f5f6b; font-size: 13px">{{ p.why }}</span></div></td><td><button type="button" onClick="{{ p.see }}" aria-label="{{ p.seeAria }}" style="min-height: 44px; padding: 0 12px; border: 1px solid #1c6b66; border-radius: 8px; background: #ffffff; color: #1c6b66; font-size: 13px; font-weight: 500; white-space: nowrap; cursor: pointer">Ver cajas</button></td></tr></sc-for></tbody></table></div></sc-if><sc-if value="{{ noTiendas }}" hint-placeholder-val="{{ false }}"><p style="margin: 0; color: #4f5f6b">Ninguna tienda cumple estos filtros.</p></sc-if></section></sc-if><sc-if value="{{ isTienda }}" hint-placeholder-val="{{ false }}"><section style="display: flex; flex-direction: column; gap: 12px"><div><h2 style="margin: 0; font-size: 19px; font-weight: 600">Cajas del día</h2><p style="margin: 4px 0 0; color: #4f5f6b; max-width: 80ch">Una fila por cada apertura. Diferencia de cada medio: recibido menos sistema.</p></div><div style="border: 1px solid #d5e6e4; border-radius: 12px; overflow-x: auto"><table class="t" style="min-width: 1040px"><thead><tr><th scope="col" style="width: 17%">Caja</th><th scope="col" style="width: 9%">Apertura</th><th scope="col" style="width: 9%">Cierre</th><th scope="col" class="n" style="width: 9%; text-align: right">Efectivo</th><th scope="col" class="n" style="width: 9%; text-align: right">Izipay</th><th scope="col" class="n" style="width: 10%; text-align: right">Niubiz</th><th scope="col" class="n" style="width: 9%; text-align: right">Yape</th><th scope="col" class="n" style="width: 8%; text-align: right">Plin</th><th scope="col" style="width: 11%">Estado</th><th scope="col" style="width: 9%"><span class="sr">Acción</span></th></tr></thead><tbody><sc-for list="{{ cajas }}" as="b" hint-placeholder-count="3"><tr><td><div style="font-weight: 500">{{ b.name }}</div><div style="color: #4f5f6b; font-size: 13px">{{ b.sub }}</div></td><td>{{ b.from }}</td><td>{{ b.closed }}</td><td class="n"><span style="font-weight: {{ b.ef.w }}; color: {{ b.ef.c }}">{{ b.ef.t }}</span></td><td class="n"><span style="font-weight: {{ b.iz.w }}; color: {{ b.iz.c }}">{{ b.iz.t }}</span></td><td class="n"><span style="font-weight: {{ b.ni.w }}; color: {{ b.ni.c }}">{{ b.ni.t }}</span></td><td class="n"><span style="font-weight: {{ b.ya.w }}; color: {{ b.ya.c }}">{{ b.ya.t }}</span></td><td class="n"><span style="font-weight: {{ b.pl.w }}; color: {{ b.pl.c }}">{{ b.pl.t }}</span></td><td><span style="display: inline-block; padding: 4px 10px; border-radius: 6px; font-size: 13px; font-weight: 500; white-space: nowrap; background: {{ b.bg }}; color: {{ b.fg }}">{{ b.state }}</span></td><td><sc-if value="{{ b.canOpen }}" hint-placeholder-val="{{ true }}"><button type="button" onClick="{{ b.open }}" aria-label="{{ b.aria }}" style="min-height: 44px; padding: 0 12px; border: 1px solid #1c6b66; border-radius: 8px; background: #ffffff; color: #1c6b66; font-size: 13px; font-weight: 500; white-space: nowrap; cursor: pointer">Abrir</button></sc-if></td></tr></sc-for></tbody></table></div><sc-if value="{{ noCajas }}" hint-placeholder-val="{{ false }}"><p style="margin: 0; color: #4f5f6b">Ninguna caja cumple estos filtros.</p></sc-if></section></sc-if><sc-if value="{{ isCaja }}" hint-placeholder-val="{{ false }}"><section><div style="border: 1px solid #d5e6e4; border-radius: 12px; overflow-x: auto"><table class="t" style="min-width: 700px"><thead><tr><th scope="col" style="width: 24%">Medio</th><th scope="col" class="n" style="width: 17%; text-align: right">Sistema</th><th scope="col" class="n" style="width: 25%; text-align: right">Recibido</th><th scope="col" class="n" style="width: 16%; text-align: right">Diferencia</th><th scope="col" style="width: 18%">Estado</th></tr></thead><tbody><sc-for list="{{ accounts }}" as="m" hint-placeholder-count="5"><tr><td><div style="font-weight: 600; font-size: 16px">{{ m.name }}</div><div style="color: #4f5f6b; font-size: 13px">{{ m.src }}</div></td><td class="n"><div style="font-size: 16px">{{ m.sys }}</div><div style="color: #4f5f6b; font-size: 13px">{{ m.adj }}</div></td><td class="n"><div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px 10px"><span style="font-size: 16px">{{ m.got }}</span><sc-if value="{{ m.canEdit }}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{ m.edit }}" aria-label="{{ m.editAria }}" style="min-height: 44px; padding: 0 12px; border: 1px solid #1c6b66; border-radius: 8px; background: #ffffff; color: #1c6b66; font-size: 13px; font-weight: 500; white-space: nowrap; cursor: pointer">{{ m.editLabel }}</button></sc-if></div></td><td class="n"><span style="font-size: 20px; font-weight: 600; color: {{ m.color }}">{{ m.diff }}</span></td><td><span style="display: inline-block; padding: 4px 10px; border-radius: 6px; font-size: 13px; font-weight: 500; white-space: nowrap; background: {{ m.bg }}; color: {{ m.fg }}">{{ m.state }}</span></td></tr></sc-for></tbody></table></div></section><section style="display: flex; flex-direction: column; gap: 12px"><div><h2 style="margin: 0; font-size: 19px; font-weight: 600">{{ rowsTitle }}</h2><p style="margin: 4px 0 0; color: #4f5f6b; max-width: 80ch">{{ rowsText }}</p></div><sc-if value="{{ hasRows }}" hint-placeholder-val="{{ true }}"><div style="border: 1px solid #d5e6e4; border-radius: 12px; overflow-x: auto"><table class="t" style="min-width: 900px"><thead><tr><th scope="col" style="width: 8%">Hora</th><th scope="col" style="width: 34%">Qué pasó</th><th scope="col" style="width: 11%">Medio</th><th scope="col" class="n" style="width: 12%; text-align: right">Monto</th><th scope="col" style="width: 35%">Solución</th></tr></thead><tbody><sc-for list="{{ rows }}" as="r" hint-placeholder-count="4"><tr><td>{{ r.time }}</td><td><div style="font-weight: 500">{{ r.what }}</div><div style="color: #4f5f6b; font-size: 13px">{{ r.doc }}</div></td><td>{{ r.m }}</td><td class="n">{{ r.amt }}</td><td><div style="display: flex; align-items: center; gap: 12px"><sc-if value="{{ r.done }}" hint-placeholder-val="{{ false }}"><div style="flex: 1; min-width: 0"><div style="font-weight: 500; color: {{ r.labelFg }}">{{ r.label }}</div><div style="color: #4f5f6b; font-size: 13px">{{ r.note }}</div></div></sc-if><sc-if value="{{ r.can }}" hint-placeholder-val="{{ false }}"><button type="button" onClick="{{ r.act }}" aria-label="{{ r.aria }}" style="min-height: 44px; padding: 0 16px; border-radius: 8px; font-size: 14px; font-weight: 500; border: 1px solid #1c6b66; cursor: pointer; background: {{ r.btnBg }}; color: {{ r.btnFg }}">{{ r.btn }}</button></sc-if></div></td></tr></sc-for></tbody></table></div></sc-if></section></sc-if><sc-if value="{{ isErrores }}" hint-placeholder-val="{{ false }}"><section style="display: flex; flex-direction: column; gap: 12px"><div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px"><button type="button" onClick="{{ exportIt }}" style="min-height: 44px; padding: 0 16px; border-radius: 8px; font-size: 14px; font-weight: 500; border: 1px solid #1c6b66; background: #ffffff; color: #1c6b66; cursor: pointer">Exportar a Excel</button><sc-if value="{{ exported }}" hint-placeholder-val="{{ false }}"><span role="status" style="color: #4f5f6b">{{ exportNote }}</span></sc-if></div><div style="border: 1px solid #d5e6e4; border-radius: 12px; overflow-x: auto"><table class="t" style="min-width: 900px"><thead><tr><th scope="col" style="width: 22%">Vendedor</th><th scope="col" class="n" style="width: 17%; text-align: right">Medio de pago errado</th><th scope="col" class="n" style="width: 16%; text-align: right">Venta no registrada</th><th scope="col" class="n" style="width: 16%; text-align: right">Salida sin registrar</th><th scope="col" class="n" style="width: 15%; text-align: right">Yape que no llegó</th><th scope="col" class="n" style="width: 14%; text-align: right">Monto</th></tr></thead><tbody><sc-for list="{{ sellers }}" as="s" hint-placeholder-count="5"><tr><td><div style="font-weight: 500">{{ s.name }}</div><div style="color: #4f5f6b; font-size: 13px">{{ s.store }}</div></td><td class="n">{{ s.mp }}</td><td class="n">{{ s.nr }}</td><td class="n">{{ s.sa }}</td><td class="n">{{ s.yf }}</td><td class="n"><span style="font-weight: 600">{{ s.amt }}</span></td></tr></sc-for></tbody></table></div></section></sc-if><sc-if value="{{ hasLog }}" hint-placeholder-val="{{ false }}"><section style="display: flex; flex-direction: column; gap: 12px"><div><h2 style="margin: 0; font-size: 19px; font-weight: 600">Historial</h2></div><div style="border: 1px solid #d5e6e4; border-radius: 12px; overflow-x: auto"><table class="t" style="min-width: 760px"><thead><tr><th scope="col" style="width: 14%">Fecha</th><th scope="col" style="width: 12%">Quién</th><th scope="col" style="width: 16%">Dónde</th><th scope="col" style="width: 58%">Qué hizo</th></tr></thead><tbody><sc-for list="{{ log }}" as="h" hint-placeholder-count="1"><tr><td>{{ h.at }}</td><td>Rosa V.</td><td>{{ h.where }}</td><td>{{ h.text }}</td></tr></sc-for></tbody></table></div></section></sc-if></main><sc-if value="{{ isOpen }}" hint-placeholder-val="{{ false }}"><div style="position: fixed; inset: 0; background: rgba(20, 31, 41, 0.55); display: flex; align-items: flex-start; justify-content: center; padding: 48px 16px; overflow-y: auto; box-sizing: border-box"><div role="dialog" aria-modal="true" aria-label="¿Qué pasó realmente?" style="width: 100%; max-width: 520px; box-sizing: border-box; background: #ffffff; border-radius: 14px; padding: 24px; display: flex; flex-direction: column; gap: 18px"><div><h2 style="margin: 0; font-size: 19px; font-weight: 600">¿Qué pasó realmente?</h2><p style="margin: 4px 0 0; color: #4f5f6b">{{ dlgSub }}</p><p style="margin: 4px 0 0; color: #4f5f6b; font-size: 13px">{{ dlgDoc }}</p></div><div style="display: flex; flex-direction: column; gap: 8px"><sc-for list="{{ opts }}" as="o" hint-placeholder-count="3"><button type="button" onClick="{{ o.pick }}" aria-pressed="{{ o.on }}" style="text-align: left; padding: 12px 14px; border-radius: 10px; color: #141f29; font-size: 14px; line-height: 1.45; cursor: pointer; border: 2px solid {{ o.line }}; background: {{ o.bg }}"><span style="display: block; font-weight: 600">{{ o.label }}</span><span style="display: block; color: #4f5f6b; font-size: 13px">{{ o.help }}</span></button></sc-for></div><sc-if value="{{ choosing }}" hint-placeholder-val="{{ false }}"><div style="display: flex; flex-direction: column; gap: 8px"><span style="font-weight: 500">{{ payTitle }}</span><sc-for list="{{ pays }}" as="p" hint-placeholder-count="2"><button type="button" onClick="{{ p.pick }}" aria-pressed="{{ p.on }}" style="text-align: left; padding: 12px 14px; border-radius: 10px; color: #141f29; font-size: 14px; line-height: 1.45; cursor: pointer; border: 2px solid {{ p.line }}; background: {{ p.bg }}"><span style="display: flex; justify-content: space-between; gap: 12px; font-weight: 600"><span>{{ p.doc }}</span><span style="white-space: nowrap; font-variant-numeric: tabular-nums">{{ p.amt }}</span></span><span style="display: block; color: #4f5f6b; font-size: 13px">{{ p.info }}</span><sc-if value="{{ p.isMixed }}" hint-placeholder-val="{{ false }}"><span style="display: block; color: #4f5f6b; font-size: 13px">{{ p.mixed }}</span></sc-if></button></sc-for></div></sc-if><sc-if value="{{ askTo }}" hint-placeholder-val="{{ false }}"><div style="display: flex; flex-direction: column; gap: 8px"><span style="font-weight: 500">¿Con qué se cobró?</span><div style="display: flex; flex-wrap: wrap; gap: 8px"><sc-for list="{{ dests }}" as="x" hint-placeholder-count="4"><button type="button" onClick="{{ x.pick }}" aria-pressed="{{ x.on }}" style="min-height: 44px; padding: 0 14px; border-radius: 10px; color: #141f29; font-size: 14px; font-weight: 500; cursor: pointer; border: 2px solid {{ x.line }}; background: {{ x.bg }}">{{ x.name }}</button></sc-for></div></div></sc-if><sc-if value="{{ askLink }}" hint-placeholder-val="{{ false }}"><div style="display: flex; flex-direction: column; gap: 8px"><span style="font-weight: 500">{{ linkTitle }}</span><sc-for list="{{ links }}" as="x" hint-placeholder-count="2"><button type="button" onClick="{{ x.pick }}" aria-pressed="{{ x.on }}" style="text-align: left; padding: 12px 14px; border-radius: 10px; color: #141f29; font-size: 14px; line-height: 1.45; cursor: pointer; border: 2px solid {{ x.line }}; background: {{ x.bg }}"><span style="display: block; font-weight: 600">{{ x.label }}</span><span style="display: block; color: #4f5f6b; font-size: 13px">{{ x.help }}</span></button></sc-for></div></sc-if><label style="display: flex; flex-direction: column; gap: 6px; font-weight: 500">Responsable del error<select value="{{ who }}" onChange="{{ setWho }}" style="min-height: 44px; border: 1px solid #8a9aa5; border-radius: 8px; padding: 0 12px; font-size: 14px; background: #ffffff; color: #141f29; box-sizing: border-box"><sc-for list="{{ whos }}" as="w" hint-placeholder-count="4"><option value="{{ w.name }}" selected="{{ w.on }}">{{ w.name }}</option></sc-for></select></label><div style="display: flex; flex-direction: column; gap: 6px"><label style="display: flex; flex-direction: column; gap: 6px; font-weight: 500">Motivo (obligatorio)<input type="text" value="{{ why }}" onInput="{{ setWhy }}" placeholder="Escribe qué comprobaste" style="min-height: 44px; border: 1px solid #8a9aa5; border-radius: 8px; padding: 0 12px; font-size: 14px; background: #ffffff; color: #141f29; box-sizing: border-box; width: 100%"></label><div style="display: flex; flex-wrap: wrap; gap: 8px"><button type="button" onClick="{{ why1 }}" style="min-height: 44px; padding: 0 12px; border: 0; border-radius: 8px; background: #eff8f7; color: #1c6b66; font-size: 13px; font-weight: 500; cursor: pointer">Revisé los comprobantes</button><button type="button" onClick="{{ why2 }}" style="min-height: 44px; padding: 0 12px; border: 0; border-radius: 8px; background: #eff8f7; color: #1c6b66; font-size: 13px; font-weight: 500; cursor: pointer">Lo confirmó el vendedor</button></div></div><div style="padding: 12px 14px; border-radius: 8px; background: #f3f6f8"><sc-for list="{{ effects }}" as="e" hint-placeholder-count="1"><div style="font-weight: 500">{{ e.text }}</div></sc-for><div style="color: #4f5f6b; font-size: 13px">La venta original y el cierre de caja no se modifican.</div></div><div style="display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px"><button type="button" onClick="{{ cancel }}" style="min-height: 44px; padding: 0 16px; border-radius: 8px; font-size: 14px; font-weight: 500; border: 1px solid #8a9aa5; background: #ffffff; color: #141f29; cursor: pointer">Cancelar</button><button type="button" onClick="{{ apply }}" disabled="{{ cantApply }}" style="min-height: 44px; padding: 0 18px; border: 0; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: {{ applyCursor }}; background: {{ applyBg }}; color: {{ applyFg }}">Aplicar</button></div></div></div></sc-if><sc-if value="{{ editing }}" hint-placeholder-val="{{ false }}"><div style="position: fixed; inset: 0; background: rgba(20, 31, 41, 0.55); display: flex; align-items: flex-start; justify-content: center; padding: 48px 16px; overflow-y: auto; box-sizing: border-box"><div role="dialog" aria-modal="true" aria-label="{{ editTitle }}" style="width: 100%; max-width: 520px; box-sizing: border-box; background: #ffffff; border-radius: 14px; padding: 24px; display: flex; flex-direction: column; gap: 18px"><div><h2 style="margin: 0; font-size: 19px; font-weight: 600">{{ editTitle }}</h2><p style="margin: 4px 0 0; color: #4f5f6b">{{ editSub }}</p><p style="margin: 4px 0 0; color: #4f5f6b; font-size: 13px">{{ editTip }}</p></div><label style="display: flex; flex-direction: column; gap: 6px; font-weight: 500">Total recibido en la caja (S/)<input type="text" inputmode="decimal" value="{{ amount }}" onInput="{{ setAmount }}" placeholder="0.00" style="min-height: 44px; border: 1px solid #8a9aa5; border-radius: 8px; padding: 0 12px; font-size: 14px; background: #ffffff; color: #141f29; box-sizing: border-box; width: 100%"><span style="color: #4f5f6b; font-size: 13px; font-weight: 400">Si no llegó dinero, escribe 0.</span></label><div style="display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px"><button type="button" onClick="{{ cancelEdit }}" style="min-height: 44px; padding: 0 16px; border-radius: 8px; font-size: 14px; font-weight: 500; border: 1px solid #8a9aa5; background: #ffffff; color: #141f29; cursor: pointer">Cancelar</button><button type="button" onClick="{{ saveAmount }}" disabled="{{ badAmount }}" style="min-height: 44px; padding: 0 18px; border: 0; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer; background: {{ saveBg }}; color: {{ saveFg }}">Guardar</button></div></div></div></sc-if><sc-if value="{{ asking }}" hint-placeholder-val="{{ false }}">
+<div style="position: fixed; inset: 0; background: rgba(20, 31, 41, 0.55); display: flex; align-items: flex-start; justify-content: center; padding: 48px 16px; overflow-y: auto; box-sizing: border-box">
+<div role="dialog" aria-modal="true" aria-label="Reabrir el día" style="width: 100%; max-width: 520px; box-sizing: border-box; background: #ffffff; border-radius: 14px; padding: 24px; display: flex; flex-direction: column; gap: 18px">
+<div>
+<h2 style="margin: 0; font-size: 19px; font-weight: 600">Reabrir el día</h2>
+<p style="margin: 4px 0 0; color: #4f5f6b">{{ askSub }}. El motivo queda en el historial.</p>
+</div>
+<label style="display: flex; flex-direction: column; gap: 6px; font-weight: 500">Motivo (obligatorio)
+<input type="text" value="{{ why }}" onInput="{{ setWhy }}" style="min-height: 44px; border: 1px solid #8a9aa5; border-radius: 8px; padding: 0 12px; font-size: 14px; background: #ffffff; color: #141f29; box-sizing: border-box; width: 100%">
+</label>
+<div style="display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px">
+<button type="button" onClick="{{ cancelReopen }}" style="min-height: 44px; padding: 0 16px; border-radius: 8px; font-size: 14px; font-weight: 500; border: 1px solid #8a9aa5; background: #ffffff; color: #141f29; cursor: pointer">Cancelar</button>
+<button type="button" onClick="{{ reopen }}" disabled="{{ noWhy }}" style="min-height: 44px; padding: 0 18px; border: 0; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer; background: {{ reopenBg }}; color: {{ reopenFg }}">Reabrir día</button>
+</div>
+</div>
+</div>
+</sc-if></div></script>
+<script>
+{
+// Lo mínimo para dibujar la plantilla de la maqueta: listas (sc-for), condiciones (sc-if), {{ valores }} y eventos.
+const app = document.getElementById('app'), plantilla = document.getElementById('plantilla').textContent;
+let acciones = [], componente;
+class DCLogic { constructor(p) { this.props = p || {}; } setState(p) { Object.assign(this.state, p); dibujar(); } }
+const { Component, CAJAS } = (() => {
+
+const METHODS = {
+  ef: { name: 'Efectivo', src: 'Contado al cerrar caja' },
+  iz: { name: 'Izipay', src: 'Excel de Izipay' },
+  ni: { name: 'Niubiz', src: 'Se ingresa a mano', manual: true, tip: 'Suma los cierres de lote del equipo Niubiz de esta caja.' },
+  ya: { name: 'Yape', src: 'Avisos de Yape' },
+  pl: { name: 'Plin', src: 'Se ingresa a mano', manual: true, tip: 'Suma lo que llegó por Plin de las ventas de esta caja.' }
+};
+const MS = Object.keys(METHODS);
+const STORES = { c: 'Tienda Centro', n: 'Tienda Norte' };
+const D27 = '27/12/2026', D26 = '26/12/2026';
+// Una fila por apertura de caja, a cualquier hora y las veces que haga falta. No hay turnos.
+// El día es el del cierre. Un medio sin ventas no aparece.
+const BOXES = [
+  { id: 'c1', day: D27, store: 'c', name: 'Caja 1', from: '08:03', seller: 'Ana R.', closed: '15:02', sys: { ef: 912, iz: 180, ni: 85, ya: 402, pl: 135 }, rec: { ef: 857, iz: 180, ni: 85, ya: 402, pl: 95 } },
+  { id: 'c2', day: D27, store: 'c', name: 'Caja 1', from: '15:20', seller: 'Luis P.', closed: '21:00', sys: { ef: 640, iz: 120, ni: 50, ya: 310, pl: 25 }, rec: { ef: 670, iz: 120, ni: 50, ya: 280, pl: 25 } },
+  { id: 'c3', day: D27, store: 'c', name: 'Caja 2', from: '13:10', seller: 'Carla D.', closed: '21:05', sys: { ef: 780.5, iz: 180, ni: 75, ya: 257 }, rec: { ef: 768.5, iz: 180, ya: 257 } },
+  { id: 'n1', day: D27, store: 'n', name: 'Caja 1', from: '07:58', seller: 'Marco L.', closed: '14:58', sys: { ef: 534, iz: 210, ya: 188 }, rec: { ef: 534, iz: 210, ya: 188 } },
+  { id: 'n2', day: D27, store: 'n', name: 'Caja 1', from: '16:10', seller: 'Elena V.', closed: '', sys: {}, rec: {} },
+  { id: 'd1', day: D26, store: 'c', name: 'Caja 1', from: '08:01', seller: 'Ana R.', closed: '15:04', sys: { ef: 845, iz: 160, ya: 366 }, rec: { ef: 845, iz: 160, ya: 366 } },
+  { id: 'd2', day: D26, store: 'c', name: 'Caja 1', from: '15:30', seller: 'Luis P.', closed: '21:02', sys: { ef: 702, iz: 95, ni: 60, ya: 291 }, rec: { ef: 694, iz: 95, ni: 60, ya: 291 } },
+  { id: 'e1', day: D26, store: 'n', name: 'Caja 1', from: '08:00', seller: 'Marco L.', closed: '15:00', sys: { ef: 498, iz: 175, ya: 204 }, rec: { ef: 498, iz: 175, ya: 204 } }
+];
+// Pagos que se pueden elegir al resolver. ok: false = es Yape y no llegó el aviso.
+const PAYMENTS = [
+  { doc: 'B001-4803', time: '09:15', m: 'ef', box: 'c1', amt: 14 },
+  { doc: 'B001-4809', time: '09:50', m: 'pl', box: 'c1', amt: 95 },
+  { doc: 'B001-4821', time: '10:43', m: 'ef', box: 'c1', amt: 55 },
+  { doc: 'B001-4833', time: '11:31', m: 'pl', box: 'c1', amt: 40, mixed: 90 },
+  { doc: 'B001-4840', time: '12:05', m: 'ni', box: 'c1', amt: 85 },
+  { doc: 'B001-4889', time: '16:02', m: 'ni', box: 'c2', amt: 50 },
+  { doc: 'B001-4898', time: '16:40', m: 'ef', box: 'c2', amt: 9 },
+  { doc: 'B001-4907', time: '17:15', m: 'ya', box: 'c2', amt: 30, ok: false },
+  { doc: 'B001-4921', time: '18:20', m: 'pl', box: 'c2', amt: 25 },
+  { doc: 'B001-4932', time: '19:10', m: 'ef', box: 'c3', amt: 12 },
+  { doc: 'B001-4938', time: '19:45', m: 'ni', box: 'c3', amt: 75 }
+];
+// Pagos que llegaron y no tienen venta. No se listan en el cuadre: solo se ofrecen al corregir un pago.
+const LOOSE = [
+  { key: 'l1', day: D27, store: 'c', time: '10:43', m: 'ya', amt: 55, doc: 'Operación 00417655' },
+  { key: 'l2', day: D27, store: 'c', time: '11:32', m: 'iz', amt: 40, doc: 'Figura en el Excel de Izipay' }
+];
+const OPS = {
+  ch: { label: 'Se cobró con otro medio', help: 'Elige el pago mal registrado y con qué se cobró.', kind: 'mp' },
+  re: { label: 'Se registró con otro medio', help: 'Elige el pago que en realidad se cobró con este medio.', kind: 'mp' },
+  nr: { label: 'Venta no registrada', help: 'El dinero llegó, pero nadie pasó la venta. Quedará pendiente registrarla.', kind: 'nr' },
+  aj: { label: 'No es una venta', help: 'El pago corresponde a otra cosa. Sale del cuadre.', kind: '' },
+  sa: { label: 'Salió dinero sin registrar', help: 'Por ejemplo, un gasto o un retiro. Baja el efectivo esperado.', kind: 'sa' },
+  yf: { label: 'El Yape no llegó', help: 'Se entregó la venta sin recibir el dinero. La diferencia se mantiene.', kind: 'yf' },
+  sx: { label: 'Sin explicar', help: 'Se revisó, pero no se encontró la causa. La diferencia se mantiene.', kind: '' }
+};
+const KEEPS = ['sx', 'yf']; // la diferencia sigue a la vista
+const SELLERS = { 'Ana R.': 'c', 'Luis P.': 'c', 'Carla D.': 'c', 'Marco L.': 'n', 'Elena V.': 'n' };
+const WEEK = [
+  { name: 'Ana R.', mp: 2, nr: 0, sa: 0, yf: 0, amt: 93 },
+  { name: 'Luis P.', mp: 0, nr: 1, sa: 0, yf: 0, amt: 22 },
+  { name: 'Carla D.', mp: 1, nr: 0, sa: 1, yf: 0, amt: 45.5 },
+  { name: 'Marco L.', mp: 1, nr: 0, sa: 0, yf: 0, amt: 16 },
+  { name: 'Elena V.', mp: 0, nr: 0, sa: 0, yf: 1, amt: 35 },
+  { name: 'Sin responsable', mp: 0, nr: 0, sa: 0, yf: 0, amt: 0 }
+];
+const r2 = (n) => Math.round(n * 100) / 100 + 0;
+const num = (n) => Math.abs(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const money = (n) => 'S/ ' + num(n);
+const signed = (n) => { const v = r2(n); return (v > 0 ? '+' : v < 0 ? '−' : '') + num(v); };
+const tone = (n) => (r2(n) === 0 ? '#4f5f6b' : '#b3261e');
+const box = (id) => BOXES.find((b) => b.id === id);
+const pay = (doc) => PAYMENTS.find((p) => p.doc === doc);
+// La hora distingue dos aperturas de la misma caja.
+const span = (b) => (b.closed ? b.from + ' a ' + b.closed : 'abierta desde ' + b.from);
+const tag = (b) => b.name + ', ' + span(b);
+const inOf = (m) => (m === 'ef' ? 'en efectivo' : 'con ' + METHODS[m].name);
+const sum = (list, f) => r2(list.reduce((a, x) => a + (f ? f(x) : x.amt), 0));
+const add = (o, id, m, n) => { o[id] = o[id] || {}; o[id][m] = r2((o[id][m] || 0) + n); };
+const plural = (n, one, many) => n + ' ' + (n === 1 ? one : many);
+
+// Todo se deriva de lo ingresado a mano y de las soluciones guardadas. Nunca se unen dos diferencias.
+function derive(s) {
+  const now = {}, linked = {}, gone = {}, extra = { sys: {}, rec: {} };
+  PAYMENTS.forEach((p) => { now[p.doc] = p.m; });
+  s.done.forEach((d) => {
+    d.moves.forEach((m) => { now[m.doc] = m.to; linked[m.doc] = !!d.loose; });
+    if (d.loose) gone[d.loose] = true;
+    ['sys', 'rec'].forEach((k) => Object.keys(d[k]).forEach((id) => Object.keys(d[k][id]).forEach((m) => add(extra[k], id, m, d[k][id][m]))));
+  });
+  const at = (o, id, m) => (o[id] && o[id][m]) || 0;
+  const kept = s.done.filter((d) => KEEPS.includes(d.op));
+  const boxes = BOXES.map((b) => {
+    const acc = [], rows = [];
+    if (!b.closed) return { ...b, acc, rows, missing: [], open: true };
+    MS.forEach((m) => {
+      const hand = s.hand[b.id + m], base = hand !== undefined ? hand : b.rec[m];
+      const moved = extra.sys[b.id] && extra.sys[b.id][m] !== undefined;
+      if (b.sys[m] === undefined && !moved && base === undefined) return;
+      const none = !!METHODS[m].manual && base === undefined && b.sys[m] !== undefined;
+      const sys = r2((b.sys[m] || 0) + at(extra.sys, b.id, m)), rec = r2((base || 0) + at(extra.rec, b.id, m));
+      const a = { m, sys, rec, none, adj: r2(sys - (b.sys[m] || 0)), diff: none ? 0 : r2(rec - sys) };
+      acc.push(a);
+      if (none) return;
+      let rest = a.diff;
+      if (m === 'ya') {
+        // Yape se revisa pago por pago: una fila por cada venta sin aviso.
+        PAYMENTS.filter((p) => p.box === b.id && now[p.doc] === 'ya' && !linked[p.doc] && (p.m !== 'ya' || p.ok === false)).forEach((p) => {
+          rest = r2(rest + p.amt);
+          if (!kept.some((d) => d.key === 'p' + p.doc)) rows.push({ key: 'p' + p.doc, box: b.id, store: b.store, day: b.day, time: p.time, m, amt: p.amt, pay: p.doc, less: true, what: 'Venta con Yape sin pago recibido', doc: p.doc, ops: ['ch', 'yf', 'sx'] });
+        });
+      } else kept.filter((d) => d.key === b.id + m).forEach((d) => { rest = r2(rest + (d.less ? d.amt : -d.amt)); });
+      if (!rest) return;
+      const less = rest < 0, cash = m === 'ef';
+      rows.push({
+        key: b.id + m, box: b.id, store: b.store, day: b.day, time: cash ? b.closed : 'Día', m, amt: Math.abs(rest), less,
+        what: cash ? (less ? 'Falta efectivo al cerrar' : 'Sobra efectivo al cerrar') : (less ? 'Falta dinero en ' : 'Sobra dinero en ') + METHODS[m].name,
+        doc: cash ? 'Según lo contado al cerrar la caja' : METHODS[m].manual ? 'Según el monto ingresado a mano' : 'Después de corregir un pago',
+        ops: less ? (cash ? ['ch', 'sa', 'sx'] : ['ch', 'sx']) : cash ? ['re', 'nr', 'sx'] : ['re', 'nr', 'aj', 'sx']
+      });
+    });
+    return { ...b, acc, rows, missing: acc.filter((a) => a.none).map((a) => a.m), kept: kept.filter((d) => d.box === b.id) };
+  });
+  const loose = LOOSE.filter((l) => !gone[l.key]).map((l) => ({ ...l, box: null }));
+  return { now, linked, gone, boxes, loose };
+}
+const find = (d, key) => d.boxes.flatMap((b) => b.rows).find((x) => x.key === key);
+// Pagos que se pueden elegir. Los que ya tienen su dinero comprobado no aparecen.
+function candidates(it, op, d) {
+  if (!it || it.pay || !['ch', 're'].includes(op)) return [];
+  return PAYMENTS.filter((p) => {
+    const m = d.now[p.doc], sure = m === 'iz' || (m === 'ya' && (d.linked[p.doc] || (p.m === 'ya' && p.ok !== false)));
+    if (op === 'ch') return p.box === it.box && m === it.m && p.amt <= it.amt;
+    if (sure || m === it.m) return false;
+    return p.box === it.box && p.amt <= it.amt;
+  });
+}
+// Pagos recibidos sin venta que pueden corresponder al pago corregido.
+const arrivals = (it, to, amt, d) => d.loose.filter((l) => l.m === to && l.amt === amt && l.store === it.store && l.day === it.day);
+function plan(it, f, d) {
+  const out = { sys: {}, rec: {}, moves: [], loose: '', ok: false, amt: it ? it.amt : 0 };
+  if (!it || !f.pick) return out;
+  const op = f.pick;
+  if (['ch', 're'].includes(op)) {
+    const p = pay(it.pay || f.doc), to = op === 'ch' ? f.to : it.m;
+    if (!p || !to) return out;
+    const from = d.now[p.doc];
+    out.amt = p.amt;
+    add(out.sys, p.box, from, -p.amt);
+    add(out.sys, p.box, to, p.amt);
+    out.moves.push({ doc: p.doc, from, to, box: p.box });
+    const list = op === 'ch' ? arrivals(it, to, p.amt, d) : [];
+    const l = list.find((x) => x.key === f.link);
+    if (l) { out.loose = l.key; add(out.rec, p.box, to, p.amt); }
+    out.ok = op !== 'ch' || !list.length || !!l || f.link === 'no';
+    return out;
+  }
+  if (op === 'nr') add(out.sys, it.box, it.m, it.amt);
+  if (op === 'sa') add(out.sys, it.box, it.m, -it.amt);
+  if (op === 'aj') add(out.rec, it.box, it.m, -it.amt);
+  out.ok = true;
+  return out;
+}
+function settle(s, f) {
+  const d = derive(s), it = find(d, f.open), p = plan(it, f, d), m = p.moves[0];
+  const at = m ? m.box : it.box;
+  return {
+    key: it.key, uid: it.key + '-' + s.log.length + '-' + s.done.length, op: f.pick, sys: p.sys, rec: p.rec, moves: p.moves, loose: p.loose, who: f.who, why: f.why,
+    store: it.store, day: it.day, time: it.time, m: it.m, less: it.less, amt: p.amt, what: it.what, box: at,
+    doc: m ? m.doc + ' figuraba ' + inOf(m.from) : it.doc,
+    label: m ? (m.to === 'ef' ? 'Fue efectivo' : 'Se cobró con ' + METHODS[m.to].name) : OPS[f.pick].label
+  };
+}
+const NOFORM = { open: null, pick: '', doc: '', to: '', link: '', who: 'No se sabe', why: '' };
+// Cada página guarda sus propios filtros: al volver siguen como estaban.
+const NOFILTER = { tiendas: { day: D27, store: '', state: '' }, tienda: { seller: '', state: '' }, errores: { store: '', seller: '' } };
+const C27 = 'c' + D27; // una tienda en un día
+const LOG = (at, text, where) => ({ at: '28/12, ' + at, text, ...where });
+const OLD = { key: 'd2ef', uid: 'viejo', op: 'sx', sys: {}, rec: {}, moves: [], loose: '', who: 'No se sabe', why: 'Revisé los comprobantes', store: 'c', day: D26, time: '21:02', m: 'ef', less: true, amt: 8, what: 'Falta efectivo al cerrar', box: 'd2', doc: 'Según lo contado al cerrar la caja', label: 'Sin explicar' };
+const EMPTY = {
+  page: 'tiendas', place: '', at: '', f: NOFILTER, hand: {}, done: [OLD], closed: { ['c' + D26]: true, ['n' + D26]: true }, ...NOFORM, edit: '', amount: '', asking: '', exported: false,
+  log: []
+};
+const doneText = (x) => 'Resolvió ' + x.what + ', ' + money(x.amt) + ': ' + x.label;
+function solved() {
+  let s = { ...EMPTY, hand: { c3ni: 75 }, log: [LOG('09:10', 'Ingresó lo recibido con Niubiz: S/ 75.00', { box: 'c3', store: 'c', day: D27 })] };
+  [
+    [{ open: 'c1ef', pick: 'ch', doc: 'B001-4821', to: 'ya', link: 'l1', who: 'Ana R.', why: 'Revisé los comprobantes' }, '09:12'],
+    [{ open: 'c1pl', pick: 'ch', doc: 'B001-4833', to: 'iz', link: 'l2', who: 'Ana R.', why: 'Revisé los comprobantes' }, '09:14'],
+    [{ open: 'pB001-4907', pick: 'ch', to: 'ef', who: 'Luis P.', why: 'Lo confirmó el vendedor' }, '09:16'],
+    [{ open: 'c3ef', pick: 'sx', who: 'No se sabe', why: 'Revisé los comprobantes' }, '09:18']
+  ].forEach(([f, at]) => {
+    const x = settle(s, { ...NOFORM, ...f });
+    s = { ...s, done: s.done.concat(x), log: s.log.concat(LOG(at, doneText(x), { box: x.box, store: x.store, day: x.day })) };
+  });
+  return s;
+}
+const SCENES = {
+  tienda: { place: C27 },
+  caja: { place: C27, at: 'c1' },
+  resolver: { place: C27, at: 'c1', open: 'c1ef', pick: 'ch', doc: 'B001-4821', to: 'ya', link: 'l1', who: 'Ana R.', why: 'Revisé los comprobantes' },
+  monto: { place: C27, at: 'c3', edit: 'c3ni', amount: '75.00' },
+  cerrar: { ...solved(), place: C27 },
+  errores: { ...solved(), page: 'errores' }
+};
+const CHIP = { red: ['#fdeceb', '#9e1f18'], amber: ['#fff1d6', '#7a4b00'], green: ['#e3f4ea', '#17683b'], gray: ['#edf1f4', '#43525d'] };
+
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = {};
+  }
+  renderVals() {
+    const scene = this.props.escena ?? 'tiendas';
+    const s = { ...EMPTY, ...(SCENES[scene] || {}), ...this.state };
+    const set = (p) => this.setState(p);
+    const note = (text, where) => s.log.concat(LOG('09:' + String(22 + s.log.length).padStart(2, '0'), text, where));
+    const d = derive(s);
+    const isClosed = (x) => !!s.closed[x.store + x.day];
+    const chip = (text, c) => ({ state: text, bg: CHIP[c][0], fg: CHIP[c][1] });
+    const status = (b) => {
+      if (b.open) return ['Abierta', 'gray'];
+      if (b.rows.length) return ['Por revisar', 'amber'];
+      if (b.missing.length) return ['Falta monto', 'amber'];
+      return b.kept.length ? ['Sin explicar', 'red'] : ['Cuadra', 'green'];
+    };
+
+    // Un solo camino: Tiendas > cajas de una tienda y día > una caja. Errores es una página aparte.
+    const place = s.place ? { store: s.place[0], day: s.place.slice(1) } : null;
+    const here = place && s.at ? d.boxes.find((b) => b.id === s.at) : null;
+    const level = s.page === 'errores' ? 'errores' : here ? 'caja' : place ? 'tienda' : 'tiendas';
+    const go = (p) => set({ ...NOFORM, edit: '', asking: '', exported: false, page: 'tiendas', place: '', at: '', ...p });
+    const idOf = (p) => p.store + p.day;
+    const enter = (p) => go({ place: idOf(p), f: idOf(p) === s.place ? s.f : { ...s.f, tienda: NOFILTER.tienda } });
+    const inside = (p) => (x) => x.store === p.store && x.day === p.day;
+
+    // Filtros: cada página usa solo los suyos. Lo que ya eligió el camino no se vuelve a preguntar.
+    const FT = s.f.tiendas, FC = s.f.tienda, FE = s.f.errores;
+    const setF = (k, p) => set({ f: { ...s.f, [k]: { ...s.f[k], ...p } }, exported: false });
+    const opts = (all, list, sel) => [{ value: '', text: all, on: !sel }].concat(list.map((x) => ({ value: x[0], text: x[1], on: x[0] === sel })));
+    const same = (l) => l.map((x) => [x, x]);
+    const filter = (page, key, label, all, list) => ({ label, value: s.f[page][key], options: opts(all, list, s.f[page][key]), change: (e) => setF(page, { [key]: e.target.value }) });
+    const staff = Object.keys(SELLERS).filter((n) => !FE.store || SELLERS[n] === FE.store);
+    const FILTERS = {
+      tiendas: () => [
+        filter('tiendas', 'day', 'Fecha', '26/12 al 27/12', same([D27, D26])), filter('tiendas', 'store', 'Tienda', 'Todas', Object.entries(STORES)),
+        filter('tiendas', 'state', 'Estado', 'Todos', same(['Por revisar', 'Listo para cerrar', 'Día cerrado']))
+      ],
+      tienda: () => [
+        filter('tienda', 'seller', 'Vendedor', 'Todos', same(d.boxes.filter(inside(place)).map((b) => b.seller).filter((x, i, l) => l.indexOf(x) === i))),
+        filter('tienda', 'state', 'Estado', 'Todos', same(['Por revisar', 'Falta monto', 'Sin explicar', 'Cuadra', 'Abierta']))
+      ],
+      caja: () => [],
+      errores: () => [
+        { ...filter('errores', 'store', 'Tienda', 'Todas', Object.entries(STORES)), change: (e) => setF('errores', { store: e.target.value, seller: '' }) },
+        filter('errores', 'seller', 'Vendedor', 'Todos', same(staff))
+      ]
+    };
+    const filtered = level !== 'caja' && Object.keys(NOFILTER[level]).some((k) => s.f[level][k] !== NOFILTER[level][k]);
+
+    // Cajas de una tienda.
+    const cell = (b, m) => {
+      const a = b.acc.find((x) => x.m === m);
+      if (!a) return { t: '', c: '#4f5f6b', w: 400 };
+      if (a.none) return { t: 'Falta monto', c: '#7a4b00', w: 500 };
+      return { t: signed(a.diff), c: tone(a.diff), w: a.diff ? 600 : 400 };
+    };
+    const shown = place ? d.boxes.filter(inside(place)).filter((b) => (!FC.seller || b.seller === FC.seller) && (!FC.state || (FC.state === 'Falta monto' ? b.missing.length > 0 : status(b)[0] === FC.state))) : [];
+    const cajas = shown.map((b) => ({
+      name: b.name, sub: b.seller, from: b.from, closed: b.closed,
+      ef: cell(b, 'ef'), iz: cell(b, 'iz'), ni: cell(b, 'ni'), ya: cell(b, 'ya'), pl: cell(b, 'pl'),
+      ...chip(...status(b)), canOpen: !b.open, aria: 'Abrir ' + tag(b), open: () => go({ place: s.place, at: b.id })
+    }));
+    // Una corrección no se deshace si otra posterior cambió el mismo pago.
+    const locked = (x) => s.done.slice(s.done.indexOf(x) + 1).some((y) => x.moves.some((m) => y.key === 'p' + m.doc || y.moves.some((n) => n.doc === m.doc)));
+    const row = (x) => {
+      const done = !!x.op;
+      return {
+        time: x.time, what: x.what, doc: x.doc, amt: money(x.amt), done, m: METHODS[x.m].name,
+        label: done ? x.label : '', labelFg: KEEPS.includes(x.op) ? '#9e1f18' : '#17683b',
+        note: done ? (x.who === 'No se sabe' ? 'Sin responsable' : x.who) + ': ' + x.why + (x.op === 'nr' ? '. Falta registrar la venta' : '') : '',
+        can: !isClosed(x) && !(done && locked(x)), btn: done ? 'Deshacer' : 'Resolver', aria: (done ? 'Deshacer: ' : 'Resolver: ') + x.what + ', ' + money(x.amt),
+        btnBg: done ? '#ffffff' : '#1c6b66', btnFg: done ? '#1c6b66' : '#ffffff',
+        act: done
+          ? () => set({ done: s.done.filter((y) => y.uid !== x.uid), log: note('Deshizo ' + x.what + ', ' + money(x.amt) + ': ' + x.label, { box: x.box, store: x.store, day: x.day }) })
+          : () => set({ ...NOFORM, open: x.key })
+      };
+    };
+    const order = (x) => (x.time === 'Día' ? '99' : x.time);
+    const byTime = (a, b) => (order(a) < order(b) ? -1 : order(a) > order(b) ? 1 : 0);
+
+    // Una caja.
+    const rows = here ? here.rows.concat(s.done.filter((x) => x.box === here.id)).sort(byTime).map(row) : [];
+    const accounts = here ? here.acc.map((a) => {
+      const M = METHODS[a.m], n = here.rows.some((x) => x.m === a.m), kept = here.kept.some((x) => x.m === a.m);
+      return {
+        name: M.name, src: M.src, sys: money(a.sys), adj: a.adj ? 'Ajustes ' + signed(a.adj) : '', got: a.none ? '' : money(a.rec), diff: a.none ? '' : signed(a.diff), color: r2(a.diff) ? '#b3261e' : '#17683b',
+        ...chip(...(a.none ? ['Falta monto', 'amber'] : n ? ['Por revisar', 'amber'] : kept ? ['Sin explicar', 'red'] : ['Cuadra', 'green'])),
+        canEdit: !!M.manual && !isClosed(here), editLabel: a.none ? 'Ingresar monto' : 'Cambiar', editAria: (a.none ? 'Ingresar monto de ' : 'Cambiar monto de ') + M.name,
+        edit: () => set({ edit: here.id + a.m, amount: a.none ? '' : num(s.hand[here.id + a.m] ?? here.rec[a.m] ?? 0).replace(/,/g, '') })
+      };
+    }) : [];
+
+    // Tiendas: una fila por tienda y día. Falta y sobra van aparte para que no se compensen.
+    const review = (p) => {
+      const mine = inside(p), bs = d.boxes.filter((b) => mine(b) && !b.open), still = d.boxes.filter((b) => mine(b) && b.open), closed = isClosed(p);
+      const left = bs.filter((b) => !['Cuadra', 'Sin explicar'].includes(status(b)[0])).length, acc = bs.flatMap((b) => b.acc);
+      const less = sum(acc, (a) => Math.min(a.diff, 0)), more = sum(acc, (a) => Math.max(a.diff, 0));
+      const can = !closed && !left && bs.length > 0, kept = s.done.some((x) => mine(x) && KEEPS.includes(x.op));
+      const why = [!bs.length ? 'Sin cierres todavía' : left ? plural(left, 'cierre por revisar', 'cierres por revisar') : kept ? 'Queda dinero sin explicar' : 'Todo cuadra'];
+      still.forEach((b) => why.push(b.name + ' sigue abierta')); // avisa, pero no impide cerrar el día
+      return {
+        ...p, closed, can, count: (bs.length - left) + ' de ' + bs.length, less: less ? signed(less) : '0.00', lessFg: tone(less), more: more ? signed(more) : '0.00', moreFg: tone(more),
+        ...chip(...(closed ? ['Día cerrado', 'green'] : can ? ['Listo para cerrar', 'green'] : ['Por revisar', 'amber'])), why: why.join('. ')
+      };
+    };
+    const places = [D27, D26].flatMap((day) => Object.keys(STORES).map((store) => ({ day, store })))
+      .filter((p) => (!FT.day || p.day === FT.day) && (!FT.store || p.store === FT.store)).map(review).filter((p) => !FT.state || p.state === FT.state);
+    const tiendas = places.map((p) => ({
+      name: STORES[p.store], day: p.day, count: p.count, less: p.less, lessFg: p.lessFg, more: p.more, moreFg: p.moreFg, state: p.state, bg: p.bg, fg: p.fg, why: p.why,
+      see: () => enter(p), seeAria: 'Ver cajas de ' + STORES[p.store] + ', ' + p.day
+    }));
+
+    // Cierre del día, en la página de la tienda.
+    const today = level === 'tienda' ? review(place) : null, live = !!today && (today.can || today.closed);
+    const day = today ? {
+      state: today.state, bg: today.bg, fg: today.fg, why: today.why, count: today.count + ' cierres revisados', cant: !live, btn: today.closed ? 'Reabrir día' : 'Cerrar día',
+      btnBg: today.can ? '#1c6b66' : today.closed ? '#ffffff' : '#d3dfe0', btnFg: today.can ? '#ffffff' : today.closed ? '#1c6b66' : '#4a5963', btnLine: live ? '#1c6b66' : '#d3dfe0', cursor: live ? 'pointer' : 'not-allowed',
+      act: () => (today.closed ? set({ asking: s.place, why: '' }) : today.can && set({ closed: { ...s.closed, [s.place]: true }, log: note('Cerró el día', place) }))
+    } : {};
+
+    // Resolver.
+    const it = s.open ? find(d, s.open) : null, op = s.pick;
+    const cand = candidates(it, op, d), p = plan(it, s, d);
+    const picking = !!it && !it.pay && ['ch', 're'].includes(op), chosen = it && pay(it.pay || s.doc);
+    const askTo = !!it && op === 'ch' && !!chosen;
+    const list = askTo && s.to ? arrivals(it, s.to, chosen.amt, d) : [];
+    const on = (v) => ({ on: v, line: v ? '#1c6b66' : '#d3dde3', bg: v ? '#eff8f7' : '#ffffff' });
+    const why = s.why.trim(), cantApply = !p.ok || !why;
+    const effect = () => {
+      if (!it || !op) return ['Elige una opción para ver el efecto.'];
+      if (op === 'sx') return ['No cambia los totales. Quedarán ' + money(it.amt) + ' sin explicar.'];
+      if (op === 'yf') return ['No cambia los totales. Quedarán ' + money(it.amt) + ' de Yape que no llegaron.'];
+      if (picking && !cand.length) return ['No hay un pago que explique esta diferencia.'];
+      if (picking && !chosen) return ['Elige el pago.'];
+      if (op === 'ch' && !s.to) return ['Elige con qué se cobró.'];
+      if (!p.ok) return ['Indica si es uno de los pagos recibidos.'];
+      const after = derive({ ...s, done: s.done.concat(settle(s, s)) }), out = [];
+      d.boxes.forEach((b, i) => MS.forEach((m) => {
+        const x = b.acc.find((a) => a.m === m), y = after.boxes[i].acc.find((a) => a.m === m);
+        if (y && (!x || x.sys !== y.sys || x.rec !== y.rec)) out.push(METHODS[m].name + ': ' + (r2(y.diff - (x ? x.diff : 0)) ? 'la diferencia pasa de ' + signed(x ? x.diff : 0) + ' a ' + signed(y.diff) : 'suma ' + money(y.rec - (x ? x.rec : 0)) + ' en sistema y en recibido'));
+      }));
+      return out;
+    };
+    const optText = (k) => (it.pay && k === 'ch' ? { label: 'Se cobró con otro medio', help: 'El dinero llegó, pero no por Yape.' } : OPS[k]);
+    const eb = s.edit ? box(s.edit.slice(0, 2)) : null, em = s.edit ? METHODS[s.edit.slice(2)] : null;
+    const raw = s.amount.replace(/,/g, '').trim(), badAmount = !/^\d+([.]\d{1,2})?$/.test(raw);
+
+    // Errores por vendedor.
+    const sellers = WEEK.map((w) => {
+      const v = { ...w };
+      s.done.forEach((x) => {
+        if (x.uid === 'viejo' || (x.who === 'No se sabe' ? 'Sin responsable' : x.who) !== w.name) return;
+        const k = OPS[x.op].kind;
+        if (k) { v[k] += 1; v.amt += x.amt; }
+      });
+      return { ...v, store: SELLERS[w.name] ? STORES[SELLERS[w.name]] : '', amt: money(v.amt) };
+    }).filter((w) => (!FE.store || SELLERS[w.name] === FE.store) && (!FE.seller || w.name === FE.seller));
+    const log = s.log.filter((x) => (here ? x.box === here.id : level === 'tienda' && inside(place)(x))).map((x) => ({ ...x, where: x.box ? tag(box(x.box)) : 'Todo el día' }));
+    const askPlace = s.asking ? { store: s.asking[0], day: s.asking.slice(1) } : null;
+    const placeName = place ? STORES[place.store] + ', ' + place.day.slice(0, 5) : '';
+    const HEAD = {
+      tiendas: ['Tiendas', 'Cuadre de caja por tienda y día. Entra a una para revisar sus cajas.'], tienda: place && [STORES[place.store], place.day + '. Abre cada caja para resolver sus diferencias.'],
+      caja: here && [here.name, here.seller + ', ' + here.day + '. Abrió a las ' + here.from + ' y cerró a las ' + here.closed], errores: ['Errores por vendedor', 'Semana del 21/12 al 27/12. Se llena con cada diferencia que resuelves.']
+    }[level];
+    const path = [{ label: 'Tiendas', go: () => go({}) }];
+    if (here) path.push({ label: placeName, go: () => enter(place) });
+    const last = level === 'errores' ? 'Errores por vendedor' : here ? tag(here) : placeName;
+    return {
+      path, pathEnd: last, deep: level !== 'tiendas', title: HEAD[0], subtitle: HEAD[1],
+      filters: FILTERS[level](), hasFilters: level !== 'caja', hasFilter: filtered, clear: () => set({ f: { ...s.f, [level]: NOFILTER[level] }, exported: false }),
+      isTiendas: level === 'tiendas', isTienda: level === 'tienda', isCaja: level === 'caja', isErrores: level === 'errores', seeErrors: () => go({ page: 'errores' }), day,
+      cajas, noCajas: !cajas.length,
+      accounts, rows, hasRows: rows.length > 0, rowsTitle: here ? (here.rows.length ? plural(here.rows.length, 'diferencia por revisar', 'diferencias por revisar') : 'Sin diferencias pendientes') : '',
+      rowsText: here && isClosed(here) ? 'El día está cerrado. Para cambiar algo, reábrelo en la página de la tienda.' : 'Cada diferencia se muestra y se resuelve por separado.',
+      tiendas, noTiendas: !tiendas.length, hasTiendas: tiendas.length > 0,
+      sellers, exportIt: () => set({ exported: true }), exported: s.exported, exportNote: 'Se descargará un Excel con ' + plural(sellers.length, 'fila', 'filas') + ' y los filtros aplicados.',
+      log, hasLog: log.length > 0,
+
+      isOpen: !!it, dlgSub: it ? it.what + (it.time === 'Día' ? '' : ', ' + it.time) + ', ' + money(it.amt) : '', dlgDoc: it ? it.doc + '. ' + tag(box(it.box)) + '.' : '',
+      opts: it ? it.ops.map((k) => ({ ...optText(k), ...on(op === k), pick: () => set({ pick: k, doc: '', to: '', link: '' }) })) : [],
+      choosing: picking && cand.length > 0,
+      payTitle: !it ? '' : op === 're' ? 'Pagos de hasta ' + money(it.amt) : 'Pagos ' + inOf(it.m) + ' de hasta ' + money(it.amt),
+      pays: cand.map((c) => ({
+        doc: c.doc, info: c.time + (op === 'ch' ? '' : ', ' + inOf(d.now[c.doc])), amt: money(c.amt),
+        mixed: c.mixed ? 'Pago mixto: parte de una venta de ' + money(c.mixed) : '', isMixed: !!c.mixed, ...on(s.doc === c.doc), pick: () => set({ doc: c.doc, link: '' })
+      })),
+      askTo, dests: it ? MS.filter((m) => m !== it.m).map((m) => ({ name: METHODS[m].name, ...on(s.to === m), pick: () => set({ to: m, link: '' }) })) : [],
+      askLink: list.length > 0, linkTitle: s.to ? '¿Es uno de estos pagos de ' + METHODS[s.to].name + ' que llegaron sin venta?' : '',
+      links: list.map((l) => ({ label: METHODS[l.m].name + ', ' + l.time + ', ' + money(l.amt), help: l.doc, ...on(s.link === l.key), pick: () => set({ link: l.key }) }))
+        .concat(list.length ? [{ label: 'Ninguno', help: 'Quedará como pago sin recibir.', ...on(s.link === 'no'), pick: () => set({ link: 'no' }) }] : []),
+      whos: ['No se sabe'].concat(Object.keys(SELLERS).filter((n) => !it || SELLERS[n] === it.store)).map((n) => ({ name: n, on: n === s.who })),
+      who: s.who, why: s.why, setWho: (e) => set({ who: e.target.value }), setWhy: (e) => set({ why: e.target.value }),
+      why1: () => set({ why: 'Revisé los comprobantes' }), why2: () => set({ why: 'Lo confirmó el vendedor' }),
+      effects: effect().map((text) => ({ text })), cantApply,
+      applyBg: cantApply ? '#d3dfe0' : '#1c6b66', applyFg: cantApply ? '#4a5963' : '#ffffff', applyCursor: cantApply ? 'not-allowed' : 'pointer',
+      cancel: () => set(NOFORM),
+      apply: () => {
+        if (!it || cantApply) return;
+        const x = settle(s, { ...s, why });
+        set({ ...NOFORM, done: s.done.concat(x), log: note(doneText(x), { box: x.box, store: x.store, day: x.day }) });
+      },
+
+      editing: !!s.edit, editTitle: em ? 'Lo recibido con ' + em.name : '', editSub: eb ? tag(eb) : '', editTip: em ? em.tip : '',
+      amount: s.amount, setAmount: (e) => set({ amount: e.target.value }), badAmount,
+      saveBg: badAmount ? '#d3dfe0' : '#1c6b66', saveFg: badAmount ? '#4a5963' : '#ffffff',
+      cancelEdit: () => set({ edit: '' }),
+      saveAmount: () => { if (s.edit && !badAmount) set({ hand: { ...s.hand, [s.edit]: r2(Number(raw)) }, edit: '', log: note('Ingresó lo recibido con ' + em.name + ': ' + money(Number(raw)), { box: eb.id, store: eb.store, day: eb.day }) }); },
+      asking: !!s.asking, askSub: askPlace ? STORES[askPlace.store] + ', ' + askPlace.day : '', noWhy: !why,
+      reopenBg: why ? '#1c6b66' : '#d3dfe0', reopenFg: why ? '#ffffff' : '#4a5963',
+      cancelReopen: () => set({ asking: '' }),
+      reopen: () => { if (why) set({ closed: { ...s.closed, [s.asking]: false }, asking: '', why: '', log: note('Reabrió el día: ' + why, askPlace) }); }
+    };
+  }
+}
+
+
+return { Component, CAJAS: BOXES };
+})();
+
+const leer = (s, ruta) => ruta === 'true' ? true : ruta === 'false' ? false : ruta.split('.').reduce((o, k) => (o == null ? o : o[k]), s);
+const texto = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';');
+const poner = (t, s) => t
+  .replace(/on(Click|Change|Input)="\{\{\s*([\w.]+)\s*\}\}"/g, (_, tipo, ruta) => `data-${tipo.toLowerCase()}="${acciones.push(leer(s, ruta)) - 1}"`)
+  .replace(/(disabled|selected)="\{\{\s*([\w.]+)\s*\}\}"/g, (_, atributo, ruta) => (leer(s, ruta) ? atributo : ''))
+  .replace(/\{\{\s*([\w.]+)\s*\}\}/g, (_, ruta) => texto(leer(s, ruta)));
+function armar(t, s) {
+  let html = '', m;
+  while ((m = t.match(/<sc-(for|if)\b([^>]*)>/))) {
+    html += poner(t.slice(0, m.index), s);
+    const ini = m.index + m[0].length, buscar = new RegExp('<(/?)sc-' + m[1] + '\\b[^>]*>', 'g');
+    let fin, nivel = 1;
+    buscar.lastIndex = ini;
+    while (nivel) { fin = buscar.exec(t); nivel += fin[1] ? -1 : 1; }
+    const dentro = t.slice(ini, fin.index), v = leer(s, m[2].match(/(?:list|value)="\{\{\s*([\w.]+)/)[1]);
+    if (m[1] === 'if') { if (v) html += armar(dentro, s); }
+    else { const nombre = m[2].match(/as="(\w+)"/)[1]; for (const x of v) html += armar(dentro, { ...s, [nombre]: x }); }
+    t = t.slice(buscar.lastIndex);
+  }
+  return html + poner(t, s);
+}
+// Cambia solo lo que es distinto, para no perder el cursor mientras se escribe.
+function igualar(a, b) {
+  if (a.nodeType !== b.nodeType || a.nodeName !== b.nodeName) return a.replaceWith(b);
+  if (a.nodeType !== 1) { if (a.data !== b.data) a.data = b.data; return; }
+  for (const x of [...a.attributes]) if (!b.hasAttribute(x.name)) a.removeAttribute(x.name);
+  for (const x of b.attributes) if (a.getAttribute(x.name) !== x.value) a.setAttribute(x.name, x.value);
+  const hijos = [...b.childNodes];
+  while (a.childNodes.length > hijos.length) a.lastChild.remove();
+  hijos.forEach((h, i) => (a.childNodes[i] ? igualar(a.childNodes[i], h) : a.append(h)));
+  if (a.nodeName === 'INPUT' && a.value !== b.getAttribute('value')) a.value = b.getAttribute('value');
+  if (a.nodeName === 'SELECT') a.selectedIndex = Math.max(0, [...a.options].findIndex((o) => o.hasAttribute('selected')));
+}
+
+const lugar = () => { const s = componente.state; return s.page === 'errores' ? 'errores' : s.at ? 'caja-' + s.at : s.place ? 'tienda-' + s.place.replace(/\//g, '-') : 'tiendas'; };
+const enlace = () => location.hash.slice(1) || 'tiendas';
+let vista = '', llegando = false, origen = null, dialogo = false;
+function dibujar() {
+  acciones = [];
+  const nuevo = document.createElement('div');
+  nuevo.id = 'app';
+  nuevo.innerHTML = armar(plantilla, componente.renderVals());
+  for (const td of nuevo.querySelectorAll('.t tbody td')) {
+    const columna = td.closest('table').tHead.rows[0].cells[td.cellIndex];
+    td.dataset.l = td.cellIndex === 0 && td.querySelector('div') || columna.querySelector('.sr') ? '' : columna.textContent;
+    if (!td.textContent.trim()) td.className += ' vacia';
+  }
+  const activo = document.activeElement;
+  igualar(app, nuevo);
+  const abierto = app.querySelector('[role=dialog]');
+  if (abierto && !dialogo) { origen = activo; abierto.tabIndex = -1; abierto.focus(); }
+  else if (abierto) abierto.tabIndex = -1;
+  if (!abierto && dialogo && origen?.isConnected) origen.focus();
+  dialogo = !!abierto;
+  if (vista !== lugar()) {
+    const primera = !vista;
+    vista = lugar();
+    if (!primera) {
+      if (!llegando && enlace() !== vista) location.hash = vista; // el botón Atrás vuelve a la página anterior
+      const titulo = app.querySelector('h1');
+      titulo.tabIndex = -1;
+      titulo.focus({ preventScroll: true });
+      scrollTo(0, 0);
+    }
+  }
+}
+// Muestra la página que nombra el enlace. Una desconocida lleva a Tiendas.
+function ir(nombre) {
+  const a = { page: 'tiendas', place: '', at: '', open: null, edit: '', asking: '', exported: false };
+  const caja = nombre.match(/^caja-(\w+)$/), tienda = nombre.match(/^tienda-([cn])(\d\d)-(\d\d)-(\d{4})$/);
+  const b = caja && CAJAS.find((x) => x.id === caja[1] && x.closed);
+  if (nombre === 'errores') a.page = 'errores';
+  else if (b) { a.place = b.store + b.day; a.at = b.id; }
+  else if (tienda) a.place = tienda[1] + tienda.slice(2).join('/');
+  llegando = true; // la dirección ya cambió: no se agrega otra al historial
+  componente.setState(a);
+  llegando = false;
+}
+for (const tipo of ['click', 'change', 'input']) app.addEventListener(tipo, (e) => {
+  const el = e.target.closest(`[data-${tipo}]`);
+  if (el && !el.disabled) acciones[el.dataset[tipo]](e);
+});
+addEventListener('hashchange', () => { if (enlace() !== vista) ir(enlace()); });
+addEventListener('keydown', (e) => {
+  const d = app.querySelector('[role=dialog]');
+  if (!d) return;
+  if (e.key === 'Escape') componente.setState({ open: null, edit: '', asking: '' });
+  if (e.key !== 'Tab') return;
+  const l = [...d.querySelectorAll('button:not([disabled]),input,select')], borde = e.shiftKey ? l[0] : l.at(-1);
+  if (document.activeElement === borde || (e.shiftKey && document.activeElement === d)) { e.preventDefault(); (e.shiftKey ? l.at(-1) : l[0]).focus(); }
+});
+document.getElementById('reiniciar').onclick = () => { componente.state = { page: 'tiendas' }; dibujar(); scrollTo(0, 0); };
+
+const empezar = (datos) => {
+  componente = new Component({});
+  componente.state = { page: 'tiendas', ...(datos?.estado || {}) };
+  dibujar();
+  if (!datos?.estado) ir(enlace());
+};
+window.claude?.hot?.snapshot?.(() => ({ estado: componente.state }));
+if (window.claude?.hot?.ready) window.claude.hot.ready(empezar); else empezar(window.claude?.hot?.data);
+}
+</script>
+</body>
+</html>
